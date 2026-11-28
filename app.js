@@ -93,7 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (error) {
                             console.error('Test query error:', error);
                         } else if (data) {
-                            console.log('Test query result:', data);
                         }
                     } catch (testErr) {
                         console.error('Test query error:', testErr);
@@ -145,33 +144,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return new Intl.NumberFormat('vi-VN').format(value);
         }
 
-        // Format date
-        function formatDate(dateString) {
-            try {
-                // If dateString is null or undefined, return '-'
-                if (!dateString) return '-';
-
-                // Try to create a Date object
-                const date = new Date(dateString);
-
-                // Check if date is valid
-                if (isNaN(date.getTime())) {
-                    // If not a valid date, return the original string
-                    return String(dateString);
-                }
-
-                // Format date for Vietnamese locale without time
-                return date.toLocaleDateString('vi-VN', {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit'
-                });
-            } catch (error) {
-                console.error('Error formatting date:', error);
-                return String(dateString);
-            }
-        }
-
         // Show error message
         function showError(message) {
             const errorDiv = document.createElement('div');
@@ -186,7 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Check if we can reach Supabase server
         async function checkSupabaseConnection() {
             try {
-                console.log('Testing Supabase connection...');
 
                 // Use a simple GET request instead of HEAD
                 const response = await fetch(`${window.APP_CONFIG.supabaseUrl}/rest/v1/taichinh?limit=1`, {
@@ -198,11 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
 
-                console.log('Supabase response status:', response.status);
 
                 // Parse the response
                 const responseData = await response.json();
-                console.log('Response data:', responseData);
 
                 // If we get any response (even empty), we consider it a successful connection
                 return true;
@@ -262,9 +231,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const yearlyProfit = total - yearAgoTotal;
 
                 // Debug: Log để kiểm tra
-                console.log('Current date:', latestData.date, 'Total:', total);
-                console.log('Year ago date:', yearAgoData.date, 'Total:', yearAgoTotal);
-                console.log('Yearly profit:', yearlyProfit);
 
                 if (yearlyProfit < 0) {
                     // Hiển thị số âm với dấu ngoặc
@@ -1241,7 +1207,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Filter data by time range
         function filterDataByTimeRange(months) {
-            console.log("Filtering by time range:", months);
 
             // Xác định dataset cần dùng
             const filteredData = (months === 'all')
@@ -1253,7 +1218,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            console.log(`Showing ${filteredData.length} of ${processedData.length} months`);
 
             // Cập nhật toàn bộ UI với filtered data
             updateDetailTable(filteredData);
@@ -1282,24 +1246,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Apply initial filtering based on current value
                 filterDataByTimeRange(newSelect.value);
 
-                console.log("Time range listener set up successfully");
             } else {
                 console.error("Time range select element not found");
-            }
-        }
-
-        // Remove duplicate select dropdown from "Thống Kê Chi Tiết" card
-        function cleanupDuplicateControls() {
-            // Find all select elements with the same ID
-            const selects = document.querySelectorAll('#timeRangeSelect');
-            if (selects.length > 1) {
-                // Keep only the first one in the chart-controls div
-                for (let i = 1; i < selects.length; i++) {
-                    const parent = selects[i].parentNode;
-                    if (parent && !parent.classList.contains('chart-controls')) {
-                        parent.removeChild(selects[i]);
-                    }
-                }
             }
         }
 
@@ -1408,7 +1356,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw deleteError;
                     }
 
-                    console.log('Đã xoá dữ liệu cũ cho ngày', date);
                 }
 
                 // Thêm dữ liệu mới
@@ -1420,7 +1367,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw error;
                 }
 
-                console.log('Đã thêm dữ liệu mới:', dataArray.length, 'bản ghi');
 
                 // Tải lại dữ liệu để cập nhật UI
                 await fetchAndDisplayData();
@@ -1450,7 +1396,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw error;
                 }
 
-                console.log('Đã xoá dữ liệu cho ngày', date);
 
                 // Tải lại dữ liệu để cập nhật UI
                 await fetchAndDisplayData();
@@ -1465,14 +1410,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Thiết lập form thêm dữ liệu
         function setupAddDataForm() {
-            console.log('Setting up add data form...');
 
             // Toggle hiển thị form
             const toggleFormBtn = document.getElementById('toggleFormBtn');
             const addDataForm = document.getElementById('addDataForm');
 
             if (toggleFormBtn && addDataForm) {
-                console.log('Toggle button and form found');
 
                 // Khởi tạo trạng thái ban đầu của button
                 toggleFormBtn.innerHTML = '<i class="bi bi-eye"></i> Hiện form';
@@ -1489,22 +1432,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Add event listener to the new button
                 newToggleBtn.addEventListener('click', function () {
-                    console.log('Toggle button clicked');
                     const formDisplay = getComputedStyle(addDataForm).display;
-                    console.log('Current form display:', formDisplay);
 
                     if (formDisplay === 'none') {
-                        console.log('Showing form');
                         addDataForm.style.display = 'block';
                         this.innerHTML = '<i class="bi bi-eye-slash"></i> Ẩn form';
                     } else {
-                        console.log('Hiding form');
                         addDataForm.style.display = 'none';
                         this.innerHTML = '<i class="bi bi-eye"></i> Hiện form';
                     }
                 });
 
-                console.log('Toggle event listener added');
             } else {
                 console.error('Toggle button or form not found:', {
                     toggleFormBtn: toggleFormBtn ? 'found' : 'not found',
@@ -1709,9 +1647,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Lưu dữ liệu gốc
                     rawData = data;
 
-                    console.log('Sample data row:', data[0]);
-                    console.log('Available columns:', Object.keys(data[0]));
-                    console.log('Total rows retrieved:', data.length);
 
                     // Group data by date
                     const groupedByDate = {};
@@ -1755,7 +1690,6 @@ document.addEventListener('DOMContentLoaded', () => {
                                 groupedByDate[dateStr].insurance = parseFloat(item.amount);
                                 break;
                             default:
-                                console.log('Unknown category:', item.category);
                         }
                     });
 
@@ -1765,7 +1699,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
 
                     if (processedData.length > 0) {
-                        console.log('Processed data sample:', processedData[0]);
 
                         // Cập nhật summary và donut/waterfall cho dữ liệu mới nhất (dữ liệu đang chọn - index 0)
                         updateSummary(processedData[0]);
