@@ -1,0 +1,720 @@
+/* ============================================================
+   BITCOINTALK CLASSIC THEME - White Edition
+   Forum-style layout with clean white as the signature color
+   ============================================================ */
+
+/* ----- Reset & Base ----- */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #d8d8d8;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 13px;
+    color: #333;
+    margin: 0;
+    padding: 0;
+}
+
+/* ----- App Header ----- */
+.app-header {
+    background: linear-gradient(180deg, #3d6b9e 0%, #2a4f7a 60%, #1e3a5f 100%);
+    border-bottom: 3px solid #ffffff;
+    padding: 0 !important;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo i {
+    font-size: 1.8rem;
+    color: #ffffff !important;
+    background: none !important;
+    -webkit-background-clip: unset !important;
+    background-clip: unset !important;
+    -webkit-text-fill-color: #ffffff !important;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.5)) !important;
+}
+
+.logo h1 {
+    font-size: 1.3rem !important;
+    font-weight: bold;
+    color: #fff !important;
+    letter-spacing: 0.5px;
+    margin: 0;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+}
+
+.logo h1 .btc-gold {
+    color: #d0e8ff;
+}
+
+.header-actions .btn-outline-primary {
+    background-color: #ffffff;
+    border: 1px solid #aac4e0;
+    color: #1e3a5f !important;
+    font-weight: bold;
+    font-size: 0.78rem;
+    padding: 4px 12px;
+    border-radius: 3px;
+}
+
+.header-actions .btn-outline-primary:hover {
+    background-color: #e8f0f8 !important;
+    border-color: #ffffff !important;
+    color: #1e3a5f !important;
+}
+
+/* ----- Main Content Area ----- */
+.app-main {
+    padding: 12px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* ----- Cards → Forum Panels ----- */
+.card {
+    border: 1px solid #b0b8c4 !important;
+    border-radius: 0 !important;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 14px;
+    background-color: #ffffff;
+}
+
+.card-header {
+    background: linear-gradient(180deg, #5a8bc4 0%, #3a6ba0 100%) !important;
+    border-bottom: 2px solid #ffffff !important;
+    padding: 6px 12px !important;
+    border-radius: 0 !important;
+}
+
+.card-header h5,
+.card-header .card-title {
+    color: #fff !important;
+    font-size: 0.85rem !important;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+    margin: 0;
+}
+
+.card-header h5 i,
+.card-header .card-title i {
+    color: #d0e8ff;
+}
+
+.card-header.bg-light {
+    background: linear-gradient(180deg, #5a8bc4 0%, #3a6ba0 100%) !important;
+}
+
+.card-body {
+    padding: 12px !important;
+    background-color: #ffffff;
+}
+
+/* ----- KPI Cards ----- */
+.kpi-card {
+    border-radius: 0 !important;
+    border: 1px solid #b0b8c4 !important;
+    transition: none;
+}
+
+.kpi-card:hover {
+    transform: none !important;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.15) !important;
+}
+
+.kpi-card .card-body {
+    padding: 10px 12px !important;
+    background-color: #ffffff;
+}
+
+.kpi-total {
+    background: #ffffff !important;
+    border-left: 4px solid #2a7a2a !important;
+}
+
+.kpi-liquid {
+    background: #ffffff !important;
+    border-left: 4px solid #3a6ba0 !important;
+}
+
+.kpi-profit {
+    background: #ffffff !important;
+    border-left: 4px solid #e0a030 !important;
+}
+
+.kpi-year {
+    background: #ffffff !important;
+    border-left: 4px solid #2a8a9a !important;
+}
+
+.kpi-card small {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #666 !important;
+    font-weight: bold;
+}
+
+.kpi-card .total-value,
+.kpi-card .asset-value {
+    font-size: 1rem !important;
+    color: #1a1a1a !important;
+    font-weight: bold;
+    margin-top: 2px;
+}
+
+/* ----- Asset Value Colors ----- */
+.asset-value {
+    font-weight: bold;
+    color: #1e4fa0;
+}
+
+.total-value {
+    font-weight: bold;
+    color: #1a7a1a;
+}
+
+/* ----- List Group (Asset Detail) ----- */
+.list-group-item {
+    border: none !important;
+    border-bottom: 1px solid #e0e4e8 !important;
+    padding: 8px 12px !important;
+    background-color: #ffffff !important;
+    font-size: 0.82rem;
+}
+
+.list-group-item:last-child {
+    border-bottom: none !important;
+}
+
+.list-group-item i {
+    color: #3a6ba0;
+}
+
+/* ----- Tables → Forum Table Style ----- */
+.table {
+    margin-bottom: 0;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    width: 100%;
+}
+
+.table th {
+    background: linear-gradient(180deg, #5a8bc4 0%, #3a6ba0 100%);
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.78rem;
+    border: 1px solid #2a4f7a !important;
+    padding: 6px 8px !important;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    white-space: nowrap;
+}
+
+.table-light th {
+    background: linear-gradient(180deg, #5a8bc4 0%, #3a6ba0 100%) !important;
+    color: #fff !important;
+}
+
+.table td {
+    border: 1px solid #d0d8e0 !important;
+    padding: 5px 8px !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+}
+
+.table-hover tbody tr:nth-child(even) td {
+    background-color: #f4f7fb;
+}
+
+.table-hover tbody tr:hover td {
+    background-color: #dce8f4 !important;
+}
+
+.table-row-clickable {
+    transition: background-color 0.1s ease;
+}
+
+.table-row-clickable:hover td {
+    background-color: #d0e0f0 !important;
+}
+
+.table-row-clickable.table-active td {
+    background-color: #b8d0e8 !important;
+}
+
+/* ----- Buttons → Forum Style ----- */
+.btn {
+    border-radius: 3px !important;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 0.78rem !important;
+    font-weight: bold;
+}
+
+.btn-primary {
+    background-color: #3a6ba0 !important;
+    border-color: #2a4f7a !important;
+    color: #fff !important;
+}
+
+.btn-primary:hover {
+    background-color: #2a4f7a !important;
+    border-color: #1e3a5f !important;
+}
+
+.btn-success {
+    background-color: #3a7a3a !important;
+    border-color: #2a5a2a !important;
+    color: #fff !important;
+}
+
+.btn-success:hover {
+    background-color: #2a5a2a !important;
+}
+
+.btn-secondary {
+    background-color: #7a8090 !important;
+    border-color: #5a6070 !important;
+    color: #fff !important;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6070 !important;
+}
+
+.btn-sm {
+    padding: 3px 8px !important;
+    font-size: 0.75rem !important;
+}
+
+.btn-outline-primary {
+    color: #3a6ba0 !important;
+    border-color: #3a6ba0 !important;
+    background-color: transparent !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: #3a6ba0 !important;
+    color: #fff !important;
+}
+
+/* ----- Form Elements ----- */
+.form-control,
+.form-select {
+    border-radius: 2px !important;
+    border: 1px solid #b0b8c4 !important;
+    background-color: #ffffff !important;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 0.8rem !important;
+    color: #333;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #3a6ba0 !important;
+    box-shadow: 0 0 0 2px rgba(58,107,160,0.25) !important;
+}
+
+.form-label {
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #2a4f7a;
+    margin-bottom: 3px;
+}
+
+.input-group-text {
+    background-color: #e8f0f8 !important;
+    border: 1px solid #b0b8c4 !important;
+    border-radius: 2px 0 0 2px !important;
+    color: #2a4f7a;
+    font-size: 0.8rem;
+}
+
+/* ----- Nav Pills (Chart Tabs) → Forum Link Style ----- */
+.nav-pills .nav-link {
+    border-radius: 2px !important;
+    color: #fff !important;
+    font-size: 0.75rem !important;
+    padding: 3px 8px !important;
+    background-color: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.35);
+    white-space: nowrap;
+    font-weight: bold;
+}
+
+.nav-pills .nav-link.active {
+    background-color: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #1e3a5f !important;
+}
+
+.nav-pills .nav-link:hover:not(.active) {
+    background-color: rgba(255,255,255,0.35);
+}
+
+/* ----- Alert ----- */
+.alert-info {
+    background-color: #edf3fa !important;
+    border: 1px solid #3a6ba0 !important;
+    border-radius: 2px !important;
+    color: #1e3a5f;
+    font-size: 0.8rem;
+}
+
+/* ----- Chart Areas ----- */
+canvas {
+    max-width: 100%;
+    height: auto !important;
+}
+
+#assetTrendChart {
+    height: 350px !important;
+    padding: 5px;
+}
+
+.chart-container {
+    position: relative;
+    min-height: 350px;
+    background-color: #ffffff;
+    border: 1px solid #d0d8e0;
+    padding: 8px;
+}
+
+.chart-title::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 2px;
+    background: #ffffff;
+    margin-top: 4px;
+}
+
+/* ----- Chart Legend ----- */
+.chart-legend-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    justify-content: center;
+}
+
+.chart-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background-color: #f0f4f8;
+    border: 1px solid #c0c8d4;
+    box-shadow: none;
+}
+
+.chart-legend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 1px;
+}
+
+/* Trend card */
+.trend-card {
+    transition: none;
+}
+.trend-card:hover {
+    transform: none;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.15);
+}
+
+/* ----- Collapse animation ----- */
+.collapse {
+    transition: all 0.2s ease;
+}
+
+/* ----- Scrollbar ----- */
+#chartTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff #3a6ba0;
+    padding-bottom: 4px;
+}
+
+#chartTabs::-webkit-scrollbar {
+    height: 4px;
+}
+
+#chartTabs::-webkit-scrollbar-track {
+    background: #3a6ba0;
+}
+
+#chartTabs::-webkit-scrollbar-thumb {
+    background-color: #ffffff;
+}
+
+/* ----- Container ----- */
+.container-fluid {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* ----- Test Connection btn ----- */
+#testConnectionBtn {
+    background-color: #ffffff !important;
+    border: 1px solid #b0b8c4 !important;
+    color: #2a4f7a !important;
+    font-size: 0.75rem !important;
+}
+
+#testConnectionBtn:hover {
+    background-color: #e8f0f8 !important;
+}
+
+/* ============================================================
+   MOBILE RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+    .logo h1 { font-size: 1rem !important; }
+    .logo i { font-size: 1.4rem; }
+
+    #assetTrendChart { height: 280px !important; }
+    .chart-container { min-height: 280px; }
+
+    .card-header.d-flex {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .card-header.d-flex h5 { width: 100%; }
+
+    #timeRangeSelect {
+        font-size: 0.75rem;
+        padding: 2px 6px;
+    }
+}
+
+@media (max-width: 576px) {
+    .logo h1 { font-size: 0.9rem !important; }
+    .logo i { font-size: 1.2rem; }
+
+    .header-content {
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+        padding: 6px 10px;
+    }
+
+    .header-actions { width: 100%; justify-content: center; }
+    .header-actions .btn { font-size: 0.72rem; padding: 3px 8px; }
+
+    #assetTrendChart { height: 220px !important; }
+    .chart-container { min-height: 220px; }
+    .chart-legend-container { display: none; }
+
+    .col-hide-mobile { display: none; }
+
+    .card-header { padding: 5px 8px !important; }
+    .card-body { padding: 8px !important; }
+
+    #chartTabs .nav-link {
+        font-size: 0.68rem !important;
+        padding: 2px 5px !important;
+    }
+
+    #growth-chart > div,
+    #structure-chart > div,
+    #variance-chart > div,
+    #liquidity-chart > div {
+        min-height: 180px !important;
+    }
+
+    .kpi-card small { font-size: 0.65rem; }
+    .kpi-card .total-value,
+    .kpi-card .asset-value { font-size: 0.9rem !important; }
+
+    .table { font-size: 0.72rem; }
+    .table th, .table td { padding: 4px 5px !important; }
+
+    .form-grid-mobile { grid-template-columns: 1fr !important; }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .nav-link {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn { min-height: 38px; }
+    .chart-legend-item { min-height: 32px; padding: 4px 10px; }
+}
+
+/* ----- Forum-style footer strip ----- */
+.btc-footer {
+    background: linear-gradient(180deg, #2a4f7a 0%, #1e3a5f 100%);
+    color: #aac4e0;
+    text-align: center;
+    font-size: 0.72rem;
+    padding: 8px;
+    border-top: 2px solid #ffffff;
+    margin-top: 20px;
+}
+
+/* ============================================================
+   ALLOCATION TABLE - Bảng Thống Kê Tỷ Lệ Phân Bổ
+   ============================================================ */
+#allocationTableContainer {
+    padding: 10px 4px;
+}
+
+.alloc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 0.8rem;
+}
+
+.alloc-table caption {
+    caption-side: top;
+    text-align: center;
+    font-weight: bold;
+    font-size: 0.82rem;
+    color: #1e3a5f;
+    background: linear-gradient(180deg, #dce8f8 0%, #c8daf0 100%);
+    border: 1px solid #2a4f7a;
+    border-bottom: none;
+    padding: 6px 10px;
+    letter-spacing: 0.3px;
+}
+
+/* ----- Header ----- */
+.alloc-table thead tr th {
+    background: linear-gradient(180deg, #5a8bc4 0%, #3a6ba0 100%) !important;
+    color: #fff !important;
+    font-weight: bold;
+    font-size: 0.78rem;
+    border: 1px solid #2a4f7a !important;
+    padding: 6px 10px !important;
+    text-align: center;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    white-space: nowrap;
+}
+
+.alloc-table thead tr th:first-child {
+    text-align: left;
+}
+
+/* Cột Mục tiêu % - header cam nổi bật */
+.alloc-table thead tr th.alloc-target-head {
+    background: linear-gradient(180deg, #e07820 0%, #c05810 100%) !important;
+    border-color: #a04000 !important;
+}
+
+/* ----- Body rows ----- */
+.alloc-table tbody tr td {
+    border: 1px solid #c0ccd8 !important;
+    padding: 5px 10px !important;
+    background-color: #eef4fb;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.alloc-table tbody tr td.alloc-label {
+    text-align: left;
+    font-weight: bold;
+    color: #1e3a5f;
+    background-color: #dce8f8;
+}
+
+.alloc-table tbody tr:nth-child(even) td {
+    background-color: #d8e8f8;
+}
+
+.alloc-table tbody tr:nth-child(even) td.alloc-label {
+    background-color: #c8daf0;
+}
+
+.alloc-table tbody tr:hover td {
+    background-color: #b8d0ec !important;
+}
+
+.alloc-table tbody tr:hover td.alloc-label {
+    background-color: #a8c4e4 !important;
+}
+
+/* Cột giá trị và % */
+.alloc-table .alloc-value {
+    font-weight: bold;
+    color: #1e3a5f;
+    text-align: right;
+}
+
+.alloc-table .alloc-pct {
+    color: #333;
+}
+
+/* Cột Mục tiêu % - body: nền cam nhạt */
+.alloc-table .alloc-target {
+    background-color: #ffe8c8 !important;
+    color: #7a3000;
+    font-weight: bold;
+    border-color: #e0a060 !important;
+}
+
+/* Cột chênh lệch */
+.alloc-table .alloc-diff {
+    font-size: 0.75rem;
+}
+
+/* ----- Footer (Tổng cộng) ----- */
+.alloc-table tfoot tr td {
+    border: 1px solid #2a4f7a !important;
+    padding: 6px 10px !important;
+    background: linear-gradient(180deg, #3a6ba0 0%, #2a4f7a 100%) !important;
+    color: #ffffff !important;
+    font-weight: bold;
+    text-align: center;
+}
+
+.alloc-table tfoot tr td.alloc-total-label {
+    text-align: left;
+    font-size: 0.82rem;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.alloc-table tfoot tr td.alloc-value {
+    color: #ffffff !important;
+}
+
+.alloc-table tfoot tr td.alloc-pct {
+    color: #ffffff !important;
+}
+
+.alloc-table tfoot tr td.alloc-target {
+    background: linear-gradient(180deg, #e07820 0%, #c05810 100%) !important;
+    border-color: #a04000 !important;
+    color: #fff !important;
+}
+
+/* Mobile responsive */
+@media (max-width: 576px) {
+    .alloc-table { font-size: 0.7rem; }
+    .alloc-table thead tr th,
+    .alloc-table tbody tr td,
+    .alloc-table tfoot tr td { padding: 4px 6px !important; }
+    .alloc-table caption { font-size: 0.75rem; }
+}

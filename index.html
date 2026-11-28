@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi" class="btc-classic">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Tài Chính :: Classic Finance Board</title>
+    <!-- Favicon -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>"
+        type="image/svg+xml">
+    <link rel="apple-touch-icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>��</text></svg>">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap">
+    <style>
+        /* Bitcointalk Classic Overrides */
+        :root {
+            --btc-navy: #2a4f7a;
+            --btc-blue: #3a6ba0;
+            --btc-gold: #c8a84b;
+            --btc-bg: #e8e0d0;
+            --btc-panel: #fdf8f0;
+        }
+    </style>
+    <link rel="stylesheet" href="styles.css?v=1.2">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="bi bi-currency-bitcoin"></i>
+                <h1>Quản Lý Tài Chính <span class="btc-gold" style="color:#f0c040;font-size:0.7em;">:: Finance Board</span></h1>
+            </div>
+            <div class="header-actions">
+                <button id="logoutBtn" class="btn btn-outline-primary">
+                    <i class="bi bi-box-arrow-right"></i> Đăng Xuất
+                </button>
+                <span style="color:#aac4e0;font-size:0.68rem;border-left:1px solid #4a6a90;padding-left:8px;">
+                    <i class="bi bi-shield-lock"></i> Logged In
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <div class="container-fluid px-2 px-md-3 px-lg-4">
+            <!-- Connection test button -->
+            <div class="row mb-3 mt-2">
+                <div class="col-12">
+                    <button id="testConnectionBtn" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-database-check"></i> Kiểm tra kết nối
+                    </button>
+                </div>
+            </div>
+
+            <!-- ===== ROW 1: KPI SUMMARY CARDS ===== -->
+            <div class="row g-3 mb-3 mt-2">
+                <div class="col-6 col-md-3">
+                    <div class="card shadow-sm h-100 border-0 kpi-card kpi-total">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-calculator text-success fs-5"></i>
+                                <small class="text-muted fw-semibold">Tổng Tài Sản</small>
+                            </div>
+                            <div id="total" class="total-value fs-6 fw-bold">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card shadow-sm h-100 border-0 kpi-card kpi-liquid">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-lightning-charge text-primary fs-5"></i>
+                                <small class="text-muted fw-semibold">Tài Sản Nhanh</small>
+                            </div>
+                            <div id="liquidAssets" class="asset-value fs-6 fw-bold">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card shadow-sm h-100 border-0 kpi-card kpi-profit">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-graph-up text-warning fs-5"></i>
+                                <small class="text-muted fw-semibold">Lợi Nhuận Tháng</small>
+                            </div>
+                            <div id="profit" class="asset-value fs-6 fw-bold">-</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card shadow-sm h-100 border-0 kpi-card kpi-year">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-graph-up-arrow text-info fs-5"></i>
+                                <small class="text-muted fw-semibold">Lợi Nhuận Năm</small>
+                            </div>
+                            <div id="yearlyProfit" class="asset-value fs-6 fw-bold">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ROW 2: ASSET BREAKDOWN + TREND CHART ===== -->
+            <div class="row g-3 mb-3">
+                <!-- Danh sách tài sản (col-4) -->
+                <div class="col-lg-4 col-md-12">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-light">
+                            <h5 class="card-title mb-0"><i class="bi bi-wallet2"></i> Chi Tiết Tài Sản</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-cash"></i> Tiền mặt</span>
+                                    <span id="cash" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-bank"></i> Tiết kiệm</span>
+                                    <span id="savings" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-file-earmark-text"></i> Quỹ trái phiếu</span>
+                                    <span id="bonds" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-graph-up-arrow"></i> Chứng khoán</span>
+                                    <span id="stocks" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-building"></i> Vốn</span>
+                                    <span id="capital" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-coin"></i> Vàng</span>
+                                    <span id="gold" class="asset-value">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span><i class="bi bi-shield-check"></i> Bảo hiểm</span>
+                                    <span id="insurance" class="asset-value">0</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Xu hướng tài sản (col-8) -->
+                <div class="col-lg-8 col-md-12">
+                    <div class="card shadow-sm h-100 trend-card">
+                        <div
+                            class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="card-title mb-0 chart-title"><i class="bi bi-bar-chart-fill"></i> Xu Hướng Tài
+                                Sản</h5>
+                            <div class="d-flex align-items-center gap-2">
+                                <select class="form-select form-select-sm" id="timeRangeSelect" style="width: auto;">
+                                    <option value="all">Tất cả</option>
+                                    <option value="3">3 tháng</option>
+                                    <option value="6">6 tháng</option>
+                                    <option value="12" selected>12 tháng</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-legend-container" id="chartLegend">
+                                <!-- Chart legends will be created dynamically -->
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="assetTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ROW 3: BÁO CÁO PHÂN TÍCH (FULL WIDTH) ===== -->
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-light">
+                            <div
+                                class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                                <h5 class="card-title mb-0"><i class="bi bi-graph-up"></i> Báo Cáo Phân Tích</h5>
+                                <ul class="nav nav-pills" id="chartTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active btn-sm" id="growth-tab" data-bs-toggle="tab"
+                                            data-bs-target="#growth-chart" type="button" role="tab"
+                                            aria-controls="growth-chart" aria-selected="true">Tăng Trưởng</button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link btn-sm" id="structure-tab" data-bs-toggle="tab"
+                                            data-bs-target="#structure-chart" type="button" role="tab"
+                                            aria-controls="structure-chart" aria-selected="false">Cấu Trúc</button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link btn-sm" id="variance-tab" data-bs-toggle="tab"
+                                            data-bs-target="#variance-chart" type="button" role="tab"
+                                            aria-controls="variance-chart" aria-selected="false">Biến Động</button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link btn-sm" id="liquidity-tab" data-bs-toggle="tab"
+                                            data-bs-target="#liquidity-chart" type="button" role="tab"
+                                            aria-controls="liquidity-chart" aria-selected="false">Thanh Khoản</button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link btn-sm" id="allocation-tab" data-bs-toggle="tab"
+                                            data-bs-target="#allocation-chart" type="button" role="tab"
+                                            aria-controls="allocation-chart" aria-selected="false">Phân Bổ</button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="tab-content" id="chartTabsContent">
+                                <!-- Tăng Trưởng -->
+                                <div class="tab-pane fade show active" id="growth-chart" role="tabpanel"
+                                    aria-labelledby="growth-tab">
+                                    <h6 class="text-center text-muted mb-3">Tăng Trưởng Tổng Tài Sản &amp; Lợi Nhuận
+                                    </h6>
+                                    <div style="min-height: 300px;">
+                                        <canvas id="growthLineChart"></canvas>
+                                    </div>
+                                </div>
+                                <!-- Cấu Trúc -->
+                                <div class="tab-pane fade" id="structure-chart" role="tabpanel"
+                                    aria-labelledby="structure-tab">
+                                    <h6 class="text-center text-muted mb-3">Cấu Trúc Phân Bổ Tài Sản Theo Thời Gian</h6>
+                                    <div style="min-height: 300px;">
+                                        <canvas id="structureAreaChart"></canvas>
+                                    </div>
+                                </div>
+                                <!-- Biến Động (Waterfall) -->
+                                <div class="tab-pane fade" id="variance-chart" role="tabpanel"
+                                    aria-labelledby="variance-tab">
+                                    <h6 class="text-center text-muted mb-3">Phân Tích Biến Động Tài Sản (Tháng gần nhất)
+                                    </h6>
+                                    <div style="min-height: 300px;">
+                                        <canvas id="varianceWaterfallChart"></canvas>
+                                    </div>
+                                </div>
+                                <!-- Thanh Khoản (Donut) -->
+                                <div class="tab-pane fade" id="liquidity-chart" role="tabpanel"
+                                    aria-labelledby="liquidity-tab">
+                                    <h6 class="text-center text-muted mb-3">Phân Bổ Mức Độ Thanh Khoản</h6>
+                                    <div style="min-height: 300px; display: flex; justify-content: center;">
+                                        <canvas id="liquidityDonutChart"></canvas>
+                                    </div>
+                                </div>
+                                <!-- Phân Bổ Tài Sản (Pie) -->
+                                <div class="tab-pane fade" id="allocation-chart" role="tabpanel"
+                                    aria-labelledby="allocation-tab">
+                                    <div id="allocationTableContainer" style="overflow-x:auto;">
+                                        <!-- Bảng được tạo động bởi JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ROW 4: FORM THÊM DỮ LIỆU (FULL WIDTH) ===== -->
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap">
+                            <h5 class="card-title mb-0 me-2"><i class="bi bi-plus-circle"></i> Thêm dữ liệu mới</h5>
+                            <button type="button" class="btn btn-primary btn-sm mt-2 mt-sm-0" id="toggleFormBtn">
+                                <i class="bi bi-eye"></i> Hiện/Ẩn form
+                            </button>
+                        </div>
+                        <div class="card-body" id="addDataForm" style="display: none;">
+                            <form id="assetForm" class="row g-3">
+                                <div class="col-md-12">
+                                    <label for="inputDate" class="form-label">Ngày</label>
+                                    <input type="date" class="form-control" id="inputDate" required>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputCash" class="form-label">Tiền mặt</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-cash"></i></span>
+                                        <input type="number" class="form-control" id="inputCash" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputSavings" class="form-label">Tiết kiệm</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-bank"></i></span>
+                                        <input type="number" class="form-control" id="inputSavings" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputBonds" class="form-label">Quỹ trái phiếu</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-file-earmark-text"></i></span>
+                                        <input type="number" class="form-control" id="inputBonds" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputStocks" class="form-label">Chứng khoán</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-graph-up-arrow"></i></span>
+                                        <input type="number" class="form-control" id="inputStocks" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputCapital" class="form-label">Vốn</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                        <input type="number" class="form-control" id="inputCapital" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputGold" class="form-label">Vàng</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-coin"></i></span>
+                                        <input type="number" class="form-control" id="inputGold" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-sm-12">
+                                    <label for="inputInsurance" class="form-label">Bảo hiểm</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-shield-check"></i></span>
+                                        <input type="number" class="form-control" id="inputInsurance" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-12 d-flex flex-wrap gap-2">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-save"></i> Lưu dữ liệu
+                                    </button>
+                                    <button type="reset" class="btn btn-secondary">
+                                        <i class="bi bi-arrow-counterclockwise"></i> Làm mới
+                                    </button>
+                                </div>
+                            </form>
+                            <div class="alert alert-info mt-3">
+                                <i class="bi bi-info-circle"></i> Lưu ý: Dữ liệu sẽ được lưu vào database và cập nhật
+                                ngay trên giao diện.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ROW 5: BẢNG THỐNG KÊ CHI TIẾT (FULL WIDTH) ===== -->
+            <div class="row g-3 mb-4">
+                <div class="col-12">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap">
+                            <h5 class="card-title mb-0 me-2"><i class="bi bi-table"></i> Thống Kê Chi Tiết</h5>
+                            <button class="btn btn-sm btn-success" id="exportPdfBtn">
+                                <i class="bi bi-file-earmark-excel"></i> Xuất Excel
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-mobile-optimized">
+                                    <thead>
+                                        <tr class="table-light">
+                                            <th>Ngày</th>
+                                            <th>Tiền mặt</th>
+                                            <th class="col-hide-mobile">Tiết kiệm</th>
+                                            <th class="col-hide-mobile">Quỹ TP</th>
+                                            <th class="col-hide-mobile">Chứng khoán</th>
+                                            <th class="col-hide-mobile">Vốn</th>
+                                            <th class="col-hide-mobile">Vàng</th>
+                                            <th class="col-hide-mobile">Bảo hiểm</th>
+                                            <th>Tổng</th>
+                                            <th class="col-hide-mobile">Biến động</th>
+                                            <th>...</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bitcointalk-style footer -->
+    <footer class="btc-footer">
+        <strong style="color:#f0c040;">Finance Board</strong> &nbsp;|&nbsp;
+        Powered by <a href="https://supabase.com" target="_blank" style="color:#aac4e0;">Supabase</a> &amp;
+        <a href="https://getbootstrap.com" target="_blank" style="color:#aac4e0;">Bootstrap 5</a>
+        &nbsp;|&nbsp; Classic theme inspired by
+        <a href="https://bitcointalk.org" target="_blank" style="color:#f0c040;">Bitcointalk.org</a>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-font@1.0.4/dist/default_vfs.min.js"></script>
+    <script>
+        // Fix for Vietnamese fonts in PDF
+        window.addEventListener('DOMContentLoaded', function () {
+            if (window.jspdf && window.jspdf.jsPDF) {
+                const robotoPath = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.66/fonts/Roboto/Roboto-Regular.ttf';
+
+                // Create an image element to load the font
+                const img = new Image();
+                img.crossOrigin = 'Anonymous';
+                img.onload = function () {
+                    // Font loaded successfully
+                    console.log('PDF font loaded successfully');
+                };
+                img.onerror = function () {
+                    console.error('Failed to load PDF font');
+                };
+                img.src = robotoPath;
+            }
+        });
+    </script>
+    <script src="config.js"></script>
+    <script src="app.js?v=1.3"></script>
+</body>
+
+</html>
