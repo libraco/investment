@@ -10,8 +10,8 @@
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>"
         type="image/svg+xml">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link id="themeStyle" rel="stylesheet" href="styles.css?v=3.5">
-    <script src="theme.js?v=1.6"></script>
+    <link id="themeStyle" rel="stylesheet" href="styles.css?v=3.7">
+    <script src="theme.js?v=1.8"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -22,6 +22,7 @@
                 <h1>Quản Lý Tài Chính</h1>
             </div>
             <div class="header-actions">
+                <a class="btn" href="#cryptoCard">Crypto</a>
                 <a class="btn" href="#savingsCard">Sổ tiết kiệm</a>
                 <a class="btn" href="#etfCard">ETF</a>
                 <a class="btn" href="#fundCard">Quỹ</a>
@@ -287,6 +288,111 @@
                                         </form>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== DANH MỤC CRYPTO ===== -->
+            <div class="row g-3 mb-3" id="cryptoCard">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="card-title mb-0">Sức Khoẻ Danh Mục Crypto</h5>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-primary" id="addCoinBtn">Thêm coin</button>
+                                <button type="button" class="btn btn-sm" id="cryptoRefreshBtn">Cập nhật giá</button>
+                                <button type="button" class="btn btn-sm" id="cryptoTargetBtn">Tỷ trọng chuẩn</button>
+                                <button type="button" class="btn btn-sm" id="cryptoForecastBtn" aria-expanded="false">Forecast</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="cryptoForm" class="row g-2 mb-3" hidden>
+                                <div class="col-12"><strong id="cryptoFormTitle"></strong></div>
+                                <div class="col-12 col-md-4" id="cryptoSearchWrap">
+                                    <label for="cryptoSearch" class="form-label">Tên hoặc mã coin</label>
+                                    <div class="input-group">
+                                        <input class="form-control" id="cryptoSearch" type="text" placeholder="BTC, ETH, ZEC...">
+                                        <button type="button" class="btn" id="cryptoSearchBtn">Tìm</button>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-4" id="cryptoPickWrap" hidden>
+                                    <label for="cryptoPick" class="form-label">Chọn coin</label>
+                                    <select class="form-select" id="cryptoPick"></select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label for="cryptoQuantity" class="form-label">Số lượng</label>
+                                    <input class="form-control" id="cryptoQuantity" type="number" min="0" step="any" required>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label for="cryptoCost" class="form-label">Giá mua TB (USD)</label>
+                                    <input class="form-control" id="cryptoCost" type="number" min="0" step="any" placeholder="không bắt buộc">
+                                </div>
+                                <div class="col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+                                    <button type="button" class="btn btn-sm" id="cryptoCancelBtn">Huỷ</button>
+                                </div>
+                            </form>
+                            <form id="cryptoTargetForm" class="mb-3" hidden>
+                                <div class="row g-2" id="cryptoTargetInputs"></div>
+                                <button type="submit" class="btn btn-sm btn-primary mt-2">Lưu tỷ trọng</button>
+                            </form>
+                            <p id="cryptoStatus" class="mb-2" role="status"></p>
+                            <p id="cryptoEmpty" class="mb-0">Chưa có coin nào. Bấm "Thêm coin" để bắt đầu.</p>
+                            <div id="cryptoContent" hidden>
+                                <div class="crypto-box mb-3" id="cryptoForecast" hidden>
+                                    <strong>Forecast: giả định giá coin</strong>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 my-2" id="cryptoPresets">
+                                        <span class="small text-muted">Áp dụng cho mọi coin:</span>
+                                        <button type="button" class="btn btn-sm" data-pct="-50">-50%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="-30">-30%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="-10">-10%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="10">+10%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="30">+30%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="50">+50%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="100">+100%</button>
+                                        <button type="button" class="btn btn-sm" data-pct="0">Đặt lại</button>
+                                    </div>
+                                    <div class="mb-2" id="cryptoForecastTotal" role="status"></div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle">
+                                            <thead><tr><th>Coin</th><th class="text-end">Giá hiện tại</th><th>Tăng/giảm (%)</th><th>Giá giả định (USD)</th><th class="text-end">Giá trị mới</th><th class="text-end">Thay đổi</th><th class="text-end">Tỷ trọng mới</th></tr></thead>
+                                            <tbody id="cryptoForecastBody"></tbody>
+                                        </table>
+                                    </div>
+                                    <p class="text-muted small mb-0">Chỉ là phép tính giả định theo số coin đang giữ, không phải dự báo giá. Stablecoin không đổi khi áp dụng cho mọi coin.</p>
+                                </div>
+                                <div class="row g-2 mb-3" id="cryptoKpis"></div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-12 col-lg-6"><div class="crypto-box" id="cryptoMood"></div></div>
+                                    <div class="col-12 col-lg-6">
+                                        <div class="crypto-box">
+                                            <label for="cryptoDrop" class="text-muted small" id="cryptoDropLabel"></label>
+                                            <input type="range" class="form-range" id="cryptoDrop" min="10" max="80" step="5" value="40">
+                                            <div id="cryptoDropResult"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-3" id="cryptoCards"></div>
+                                <div id="cryptoChartWrap" class="mb-3">
+                                    <small class="text-muted">Giá trị 7 ngày qua (theo số coin đang giữ)</small>
+                                    <div style="height:220px"><canvas id="cryptoChart"></canvas></div>
+                                </div>
+                                <div class="table-responsive mb-3">
+                                    <table class="table table-sm align-middle">
+                                        <thead><tr><th>Lớp tài sản</th><th class="text-end">Hiện tại</th><th class="text-end">Chuẩn</th><th class="text-end">Lệch</th><th>Gợi ý cân bằng <span id="cryptoAllocBase"></span></th></tr></thead>
+                                        <tbody id="cryptoAllocBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle">
+                                        <thead><tr><th>Coin</th><th class="text-end">Số lượng</th><th class="text-end">Giá</th><th class="text-end">24h</th><th class="text-end">7 ngày</th><th class="text-end">30 ngày</th><th class="text-end">Giá mua TB</th><th class="text-end">Lãi/lỗ</th><th class="text-end">Giá trị</th><th></th></tr></thead>
+                                        <tbody id="cryptoBody"></tbody>
+                                    </table>
+                                </div>
+                                <p class="text-muted small mb-0">Điểm sức khoẻ = 100 trừ độ lệch so với tỷ trọng chuẩn, trừ thêm 5 cho mỗi coin ở mức "Kiểm tra" (tối đa 20). Đây là quy tắc tham khảo, không phải lời khuyên đầu tư.</p>
+                                <p class="text-muted small mb-0">Giá: CoinGecko · Chỉ số tâm lý: alternative.me · <span id="cryptoUpdated"></span></p>
                             </div>
                         </div>
                     </div>
@@ -737,7 +843,8 @@
     <script src="sections.js?v=1.0"></script>
     <script src="etf.js?v=1.3"></script>
     <script src="fund.js?v=1.2"></script>
-    <script src="app.js?v=4.5"></script>
+    <script src="crypto.js?v=1.5"></script>
+    <script src="app.js?v=4.6"></script>
 </body>
 
 </html>

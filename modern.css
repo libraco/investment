@@ -160,3 +160,21 @@ canvas { max-width: 100%; height: auto !important; }
 .card.is-collapsed > .card-header :is(.btn:not(.section-toggle), select, .nav) { display: none !important; }
 .card-header.has-toggle { display: flex !important; align-items: center; gap: 8px; }
 .card-header.has-toggle > :first-child { flex: 1; min-width: 0; }
+
+/* Danh mục crypto */
+.crypto-box { height: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.crypto-big { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crypto-coin img { width: 20px; height: 20px; }
+.crypto-light { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.crypto-coin.level-0 { border-left: 5px solid #00805a; }
+.crypto-coin.level-1 { border-left: 5px solid #e3a600; }
+.crypto-coin.level-2 { border-left: 5px solid var(--bad); }
+.level-0 .crypto-light { color: #00805a; }
+.level-1 .crypto-light { color: #8a5f00; }
+.level-2 .crypto-light { color: var(--bad); }
+.crypto-bar { position: relative; height: 8px; margin: 4px 0; background: #e6f4ed; }
+.crypto-bar span { display: block; height: 100%; background: #12936a; }
+.crypto-bar i { position: absolute; top: -2px; width: 2px; height: 12px; background: #e3a600; }
+.form-range::-webkit-slider-thumb { background: #0b6b4a; }
+.form-range::-moz-range-thumb { background: #0b6b4a; }
+.crypto-input { width: 130px; min-width: 90px; }

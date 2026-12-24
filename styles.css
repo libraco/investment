@@ -248,3 +248,19 @@ a.btn:hover { color: #000; }
 .card.is-collapsed > .card-header :is(.btn:not(.section-toggle), select, .nav) { display: none !important; }
 .card-header.has-toggle { display: flex !important; align-items: center; gap: 8px; }
 .card-header.has-toggle > :first-child { flex: 1; min-width: 0; }
+
+/* Danh mục crypto */
+.crypto-box { height: 100%; padding: 12px; border: 1px solid #000; border-radius: 0; background: #fff; }
+.crypto-big { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crypto-coin img { width: 20px; height: 20px; }
+.crypto-light { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.crypto-coin.level-0 { border-left: 5px solid #000; }
+.crypto-coin.level-1 { border-left: 5px dashed #000; }
+.crypto-coin.level-2 { border-left: 5px double #000; }
+.level-0 .crypto-light { color: #000; }
+.level-1 .crypto-light { color: #000; }
+.level-2 .crypto-light { color: #000; }
+.crypto-bar { position: relative; height: 8px; margin: 4px 0; background: #ddd; }
+.crypto-bar span { display: block; height: 100%; background: #555; }
+.crypto-bar i { position: absolute; top: -2px; width: 2px; height: 12px; background: #000; }
+.crypto-input { width: 130px; min-width: 90px; }

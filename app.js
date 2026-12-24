@@ -1442,6 +1442,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fundBook = window.initFund({ supabaseClient, userId, formatCurrency });
 
+        const cryptoBook = window.initCrypto({ supabaseClient, userId, formatCurrency });
+
         // Nút ẩn/hiện số tiền
         const hideMoneyBtn = document.getElementById('hideMoneyBtn');
 
@@ -1457,6 +1459,7 @@ document.addEventListener('DOMContentLoaded', () => {
             savingsBook.render();
             etfBook.render();
             fundBook.render();
+            cryptoBook.render();
             if (!processedData.length) return;
             const item = selectedItem || processedData[0];
             filterDataByTimeRange(document.getElementById('timeRangeSelect').value);
