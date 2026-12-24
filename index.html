@@ -9,23 +9,9 @@
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>"
         type="image/svg+xml">
-    <link rel="apple-touch-icon"
-        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>��</text></svg>">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap">
-    <style>
-        /* Bitcointalk Classic Overrides */
-        :root {
-            --btc-navy: #2a4f7a;
-            --btc-blue: #3a6ba0;
-            --btc-gold: #c8a84b;
-            --btc-bg: #e8e0d0;
-            --btc-panel: #fdf8f0;
-        }
-    </style>
-    <link rel="stylesheet" href="styles.css?v=1.2">
+    <link id="themeStyle" rel="stylesheet" href="styles.css?v=3.0">
+    <script src="theme.js?v=1.2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -33,16 +19,19 @@
     <header class="app-header">
         <div class="header-content">
             <div class="logo">
-                <i class="bi bi-currency-bitcoin"></i>
-                <h1>Quản Lý Tài Chính <span class="btc-gold" style="color:#f0c040;font-size:0.7em;">:: Finance Board</span></h1>
+                <h1>Quản Lý Tài Chính</h1>
             </div>
             <div class="header-actions">
+                <a class="btn" href="#savingsCard">Sổ tiết kiệm</a>
+                <select id="themeSelect" class="form-select form-select-sm" aria-label="Giao diện">
+                    <option value="classic">Giao diện: Cổ điển</option>
+                    <option value="modern">Giao diện: Hiện đại</option>
+                </select>
+                <button id="hideMoneyBtn" type="button" class="btn">Ẩn số tiền</button>
                 <button id="logoutBtn" class="btn btn-outline-primary">
                     <i class="bi bi-box-arrow-right"></i> Đăng Xuất
                 </button>
-                <span style="color:#aac4e0;font-size:0.68rem;border-left:1px solid #4a6a90;padding-left:8px;">
-                    <i class="bi bi-shield-lock"></i> Logged In
-                </span>
+                <span>| Đã đăng nhập</span>
             </div>
         </div>
     </header>
@@ -256,7 +245,168 @@
                                     <div id="allocationTableContainer" style="overflow-x:auto;">
                                         <!-- Bảng được tạo động bởi JS -->
                                     </div>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-sm" id="editTargetBtn">Sửa mục tiêu</button>
+                                        <form id="targetForm" class="row g-2 mt-1" hidden>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_cash" class="form-label">Tiền mặt (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_cash" data-key="cash" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_savings" class="form-label">Tiết kiệm (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_savings" data-key="savings" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_bonds" class="form-label">Quỹ trái phiếu (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_bonds" data-key="bonds" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_stocks" class="form-label">Chứng khoán (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_stocks" data-key="stocks" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_capital" class="form-label">Vốn (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_capital" data-key="capital" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_gold" class="form-label">Vàng (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_gold" data-key="gold" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <label for="target_insurance" class="form-label">Bảo hiểm (%)</label>
+                                                <input type="number" class="form-control target-input" id="target_insurance" data-key="insurance" min="0" max="100" step="0.01">
+                                            </div>
+                                            <div class="col-12"><strong id="targetStatus" role="status"></strong></div>
+                                            <div class="col-12 d-flex flex-wrap gap-2">
+                                                <button type="submit" class="btn btn-success" id="saveTargetBtn">Lưu mục tiêu</button>
+                                                <button type="button" class="btn" id="resetTargetBtn">Về mặc định</button>
+                                                <button type="button" class="btn btn-secondary" id="cancelTargetBtn">Huỷ</button>
+                                            </div>
+                                        </form>
+                                    </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== SỔ TIẾT KIỆM ===== -->
+            <div class="row g-3 mb-3" id="savingsCard">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Quản Lý Sổ Tiết Kiệm</h5>
+                            <button type="button" class="btn btn-sm btn-primary" id="addBookBtn">Thêm sổ</button>
+                        </div>
+                        <div class="card-body">
+                            <form id="savingsForm" class="row g-2 mb-3" hidden>
+                                <div class="col-12"><strong id="savingsFormTitle"></strong></div>
+                                <div class="col-md-4">
+                                    <label for="bookBank" class="form-label">Ngân hàng / tên sổ</label>
+                                    <input type="text" class="form-control" id="bookBank" maxlength="60" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bookPrincipal" class="form-label">Gốc (đ)</label>
+                                    <input type="number" class="form-control" id="bookPrincipal" min="1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bookRate" class="form-label">Lãi suất (%/năm)</label>
+                                    <input type="number" class="form-control" id="bookRate" min="0" step="0.01" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bookStart" class="form-label">Ngày gửi</label>
+                                    <input type="date" class="form-control" id="bookStart" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bookTerm" class="form-label">Kỳ hạn</label>
+                                    <select class="form-select" id="bookTerm">
+                                        <option value="">Tự chọn ngày</option>
+                                        <option value="1">1 tháng</option>
+                                        <option value="3">3 tháng</option>
+                                        <option value="6">6 tháng</option>
+                                        <option value="12">12 tháng</option>
+                                        <option value="18">18 tháng</option>
+                                        <option value="24">24 tháng</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bookEnd" class="form-label">Ngày đến hạn</label>
+                                    <input type="date" class="form-control" id="bookEnd" required>
+                                </div>
+                                <div class="col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-success">Lưu sổ</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelBookBtn">Huỷ</button>
+                                </div>
+                            </form>
+                            <p id="savingsStatus" role="status">Đang tải...</p>
+                            <div class="table-responsive">
+                                <table class="table savings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ngân hàng</th><th>Gốc (đ)</th><th>Lãi suất</th><th>Ngày gửi</th>
+                                            <th>Ngày đến hạn</th><th>Còn (ngày)</th><th>Lãi dự kiến (đ)</th>
+                                            <th>Tổng nhận (đ)</th><th>...</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="savingsBody"></tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td>TỔNG</td><td class="num" id="savingsPrincipal">0</td>
+                                            <td></td><td></td><td></td><td></td>
+                                            <td class="num" id="savingsInterest">0</td><td class="num" id="savingsTotal">0</td><td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== MỤC TIÊU TÀI SẢN ===== -->
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header"><h5 class="card-title mb-0">Mục Tiêu Tài Sản</h5></div>
+                        <div class="card-body">
+                            <form id="goalForm" class="row g-2 align-items-end mb-2">
+                                <div class="col-md-5">
+                                    <label for="goalAmount" class="form-label">Số tiền muốn đạt</label>
+                                    <input type="number" class="form-control" id="goalAmount" min="1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="goalDate" class="form-label">Hạn</label>
+                                    <input type="date" class="form-control" id="goalDate" required>
+                                </div>
+                                <div class="col-md-3"><button type="submit" class="btn">Lưu mục tiêu</button></div>
+                            </form>
+                            <div id="goalResult">Chưa đặt mục tiêu.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TỔNG KẾT TỪNG NĂM ===== -->
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header"><h5 class="card-title mb-0">Tổng Kết Từng Năm</h5></div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Năm</th>
+                                            <th>Đầu năm</th>
+                                            <th>Cuối năm</th>
+                                            <th>Tiền nạp</th>
+                                            <th>Lời / lỗ</th>
+                                            <th>%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="yearlyBody"></tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -328,6 +478,10 @@
                                         <input type="number" class="form-control" id="inputInsurance" value="0">
                                     </div>
                                 </div>
+                                <div class="col-12">
+                                    <label for="inputDeposit" class="form-label">Tiền nạp ròng trong kỳ (rút ra thì ghi số âm)</label>
+                                    <input type="number" class="form-control" id="inputDeposit" placeholder="0">
+                                </div>
                                 <div class="col-12 d-flex flex-wrap gap-2">
                                     <button type="submit" class="btn btn-success">
                                         <i class="bi bi-save"></i> Lưu dữ liệu
@@ -358,7 +512,7 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover table-mobile-optimized">
+                                <table class="table table-hover table-mobile-optimized" id="detailTable">
                                     <thead>
                                         <tr class="table-light">
                                             <th>Ngày</th>
@@ -385,20 +539,17 @@
         </div>
     </main>
 
-    <!-- Bitcointalk-style footer -->
-    <footer class="btc-footer">
-        <strong style="color:#f0c040;">Finance Board</strong> &nbsp;|&nbsp;
-        Powered by <a href="https://supabase.com" target="_blank" style="color:#aac4e0;">Supabase</a> &amp;
-        <a href="https://getbootstrap.com" target="_blank" style="color:#aac4e0;">Bootstrap 5</a>
-        &nbsp;|&nbsp; Classic theme inspired by
-        <a href="https://bitcointalk.org" target="_blank" style="color:#f0c040;">Bitcointalk.org</a>
+    <footer class="site-footer">
+        Finance Board | Powered by <a href="https://supabase.com" target="_blank">Supabase</a> &amp;
+        <a href="https://getbootstrap.com" target="_blank">Bootstrap 5</a>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="config.js"></script>
-    <script src="app.js?v=1.4"></script>
+    <script src="savings.js?v=1.0"></script>
+    <script src="app.js?v=4.2"></script>
 </body>
 
 </html>

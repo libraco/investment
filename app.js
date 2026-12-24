@@ -1,3 +1,53 @@
+// ===== Giao diện đen trắng: hoạ tiết thay cho màu trên biểu đồ =====
+// Giao diện hiện đại: mỗi hoạ tiết ứng với một màu cố định (thứ tự đã kiểm tra mù màu)
+const isModern = document.documentElement.dataset.theme === 'modern';
+const PALETTE = {
+    solid: '#257de0', blank: '#f47230', diagonal: '#00b894', dots: '#f2a600',
+    gray: '#ee7fac', horizontal: '#008a17', cross: '#6a4ce2'
+};
+const EDGE = isModern ? '#fff' : '#000';
+const LINE = isModern ? '#257de0' : '#000';
+const CHART_FONT = isModern ? 'system-ui, sans-serif' : '"Times New Roman", Times, serif';
+const tone = (monoType, color) => (isModern ? color : monoFill(monoType));
+
+function monoTile(type) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 8;
+    const g = c.getContext('2d');
+    if (isModern) {
+        g.fillStyle = PALETTE[type];
+        g.fillRect(0, 0, 8, 8);
+        return c;
+    }
+    g.fillStyle = type === 'solid' ? '#000' : type === 'gray' ? '#999' : '#fff';
+    g.fillRect(0, 0, 8, 8);
+    g.strokeStyle = g.fillStyle = '#000';
+    g.lineWidth = 1.5;
+    const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    if (type === 'diagonal') { line(0, 8, 8, 0); line(-2, 2, 2, -2); line(6, 10, 10, 6); }
+    if (type === 'horizontal') line(0, 4, 8, 4);
+    if (type === 'vertical') line(4, 0, 4, 8);
+    if (type === 'cross') { line(0, 4, 8, 4); line(4, 0, 4, 8); }
+    if (type === 'dots') g.fillRect(2, 2, 3, 3);
+    return c;
+}
+
+function monoFill(type) {
+    if (isModern) return PALETTE[type];
+    return document.createElement('canvas').getContext('2d').createPattern(monoTile(type), 'repeat');
+}
+
+if (window.Chart) {
+    Chart.defaults.color = isModern ? '#666' : '#000';
+    Chart.defaults.borderColor = isModern ? '#e7e7e7' : '#ccc';
+    Chart.defaults.font.family = CHART_FONT;
+    Chart.defaults.font.size = isModern ? 12 : 13;
+    Object.assign(Chart.defaults.plugins.tooltip, {
+        backgroundColor: '#fff', titleColor: '#000', bodyColor: '#000', footerColor: '#000',
+        borderColor: isModern ? '#c2c2c2' : '#000', borderWidth: 1, cornerRadius: isModern ? 8 : 0
+    });
+}
+
 // Initialize Supabase client
 document.addEventListener('DOMContentLoaded', () => {
     const supabaseClient = supabase.createClient(
@@ -129,13 +179,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Format currency
+        let moneyHidden = readStore('hideMoney') === '1';
+        let selectedItem = null; // kỳ đang hiển thị ở các ô tổng quan
+        const DEFAULT_TARGETS = { cash: 3, savings: 18, bonds: 16, stocks: 12, capital: 32, gold: 10, insurance: 9 };
+        let allocTargets = { ...DEFAULT_TARGETS };
+
+        function readStore(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function writeStore(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* trình duyệt chặn lưu trữ */ }
+        }
+
         function formatCurrency(value) {
+            if (moneyHidden) return '•••';
             if (value === null || value === undefined) return '0';
             return new Intl.NumberFormat('vi-VN').format(value);
         }
 
         // Format số rút gọn (B/M/K) cho trục biểu đồ
         function formatCompact(value) {
+            if (moneyHidden) return '•••';
             if (value === null || value === undefined) return '0';
             const abs = Math.abs(value);
             if (abs >= 1_000_000_000) return (value / 1_000_000_000).toFixed(1).replace('.0', '') + 'B';
@@ -182,7 +247,54 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Update summary values
-        function updateSummary(latestData, previousData = null, yearAgoData = null) {
+        // Tìm kỳ đầu tiên trong cùng năm với item (mốc tính lợi nhuận từ đầu năm), không phụ thuộc bộ lọc.
+        // Nếu năm đó mới có một kỳ thì trả về chính nó → lợi nhuận bằng 0.
+        function findYearStart(item) {
+            const prefix = item.date.slice(0, 5); // "YYYY-"
+            // processedData xếp mới → cũ nên phần tử cuối cùng khớp là kỳ sớm nhất
+            return processedData.filter(d => d.date.startsWith(prefix)).pop() || null;
+        }
+
+        function totalOf(item) {
+            return ['cash', 'savings', 'bonds', 'stocks', 'capital', 'gold', 'insurance']
+                .reduce((sum, key) => sum + (item[key] || 0), 0);
+        }
+
+        // Tiền nạp ròng (rút là số âm) sau kỳ `from` đến hết kỳ `to`
+        function depositsBetween(from, to) {
+            return processedData
+                .filter(d => d.date > from.date && d.date <= to.date)
+                .reduce((sum, d) => sum + (d.deposit || 0), 0);
+        }
+
+        function formatPercent(profit, base) {
+            if (!(base > 0)) return '—';
+            const pct = profit / base * 100;
+            return (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+        }
+
+        function formatSigned(value) {
+            return value < 0 ? '(- ' + formatCurrency(Math.abs(value)) + ')' : formatCurrency(value);
+        }
+
+        function trendOf(value) {
+            return value > 0 ? 'gain' : value < 0 ? 'loss' : 'flat';
+        }
+
+        function showProfit(elementId, item, base) {
+            const element = document.getElementById(elementId);
+            if (!base) {
+                delete element.dataset.trend;
+                element.textContent = '-';
+                return;
+            }
+            const profit = totalOf(item) - totalOf(base) - depositsBetween(base, item);
+            element.dataset.trend = trendOf(profit);
+            element.innerHTML = `${formatSigned(profit)} <span class="profit-pct">${formatPercent(profit, totalOf(base))}</span>`;
+        }
+
+        function updateSummary(latestData) {
+            selectedItem = latestData;
             document.getElementById('cash').textContent = formatCurrency(latestData.cash || 0);
             document.getElementById('savings').textContent = formatCurrency(latestData.savings || 0);
             document.getElementById('bonds').textContent = formatCurrency(latestData.bonds || 0);
@@ -201,49 +313,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('liquidAssets').textContent = formatCurrency(liquidAssets);
             document.getElementById('total').textContent = formatCurrency(total);
 
-            // Tính lợi nhuận tháng nếu có dữ liệu trước đó
-            const profitElement = document.getElementById('profit');
-            if (previousData) {
-                const previousTotal = (previousData.cash || 0) + (previousData.savings || 0) + (previousData.bonds || 0) +
-                    (previousData.stocks || 0) + (previousData.capital || 0) + (previousData.gold || 0) +
-                    (previousData.insurance || 0);
-                const profit = total - previousTotal;
-
-                if (profit < 0) {
-                    // Hiển thị số âm với dấu ngoặc
-                    profitElement.textContent = '(- ' + formatCurrency(Math.abs(profit)) + ')';
-                    profitElement.style.color = '#dc3545'; // Màu đỏ
-                } else {
-                    profitElement.textContent = formatCurrency(profit);
-                    profitElement.style.color = '#198754'; // Màu xanh
-                }
-            } else {
-                profitElement.textContent = '-';
-                profitElement.style.color = '#6c757d'; // Màu xám
-            }
-
-            // Tính lợi nhuận năm nếu có dữ liệu 11 tháng trước
-            const yearlyProfitElement = document.getElementById('yearlyProfit');
-            if (yearAgoData) {
-                const yearAgoTotal = (yearAgoData.cash || 0) + (yearAgoData.savings || 0) + (yearAgoData.bonds || 0) +
-                    (yearAgoData.stocks || 0) + (yearAgoData.capital || 0) + (yearAgoData.gold || 0) +
-                    (yearAgoData.insurance || 0);
-                const yearlyProfit = total - yearAgoTotal;
-
-                // Debug: Log để kiểm tra
-
-                if (yearlyProfit < 0) {
-                    // Hiển thị số âm với dấu ngoặc
-                    yearlyProfitElement.textContent = '(- ' + formatCurrency(Math.abs(yearlyProfit)) + ')';
-                    yearlyProfitElement.style.color = '#dc3545'; // Màu đỏ
-                } else {
-                    yearlyProfitElement.textContent = formatCurrency(yearlyProfit);
-                    yearlyProfitElement.style.color = '#198754'; // Màu xanh
-                }
-            } else {
-                yearlyProfitElement.textContent = '-';
-                yearlyProfitElement.style.color = '#6c757d'; // Màu xám
-            }
+            showProfit('profit', latestData, processedData[processedData.indexOf(latestData) + 1]);
+            showProfit('yearlyProfit', latestData, findYearStart(latestData));
         }
 
         // Create allocation table (replaces pie chart)
@@ -258,20 +329,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const assetDefs = [
-                { key: 'cash', label: 'Tiền mặt', target: 3 },
-                { key: 'savings', label: 'Tiết kiệm', target: 18 },
-                { key: 'bonds', label: 'Quỹ trái phiếu', target: 16 },
-                { key: 'stocks', label: 'Chứng khoán', target: 12 },
-                { key: 'capital', label: 'Vốn', target: 32 },
-                { key: 'gold', label: 'Vàng', target: 10 },
-                { key: 'insurance', label: 'Bảo hiểm', target: 9 },
+                { key: 'cash', label: 'Tiền mặt', target: allocTargets.cash },
+                { key: 'savings', label: 'Tiết kiệm', target: allocTargets.savings },
+                { key: 'bonds', label: 'Quỹ trái phiếu', target: allocTargets.bonds },
+                { key: 'stocks', label: 'Chứng khoán', target: allocTargets.stocks },
+                { key: 'capital', label: 'Vốn', target: allocTargets.capital },
+                { key: 'gold', label: 'Vàng', target: allocTargets.gold },
+                { key: 'insurance', label: 'Bảo hiểm', target: allocTargets.insurance },
             ];
 
             const values = assetDefs.map(a => data[a.key] || 0);
             const total = values.reduce((s, v) => s + v, 0);
 
             // Format số với dấu phẩy
-            const fmt = n => n.toLocaleString('vi-VN');
+            const fmt = formatCurrency;
+
+            // Thang đo chung cho các thanh tỷ trọng
+            const barMax = Math.max(...assetDefs.map((a, i) => Math.max(a.target, total > 0 ? values[i] / total * 100 : 0)));
 
             // Build rows
             let rows = '';
@@ -280,14 +354,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pct = total > 0 ? (val / total * 100) : 0;
                 const diff = pct - a.target;
                 const diffSign = diff >= 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2);
-                const diffColor = diff > 0 ? '#c0392b' : diff < 0 ? '#27ae60' : '#555';
+                                // Số tiền cần thêm/bớt để về đúng mục tiêu (làm tròn đến triệu)
+                const delta = Math.round((total * a.target / 100 - val) / 1e6) * 1e6;
+                const advice = total <= 0 || Math.abs(diff) < 1 || delta === 0 ? 'Giữ nguyên'
+                    : `${delta > 0 ? 'Mua thêm' : 'Giảm'} ${fmt(Math.abs(delta))}`;
                 rows += `
                 <tr>
-                    <td class="alloc-label">${a.label}</td>
+                    <td class="alloc-label">${a.label}
+                        <div class="alloc-bar" title="Thanh: tỷ trọng hiện tại. Vạch: mục tiêu">
+                            <i style="width:${pct / barMax * 100}%"></i><b style="left:${a.target / barMax * 100}%"></b>
+                        </div>
+                    </td>
                     <td class="alloc-value">${fmt(val)}</td>
                     <td class="alloc-pct">${pct.toFixed(2)}</td>
                     <td class="alloc-target">${a.target}</td>
-                    <td class="alloc-diff" style="color:${diffColor};font-weight:bold;">${diffSign}</td>
+                    <td class="alloc-diff">${diffSign}</td>
+                    <td class="alloc-advice">${advice}</td>
                 </tr>`;
             });
 
@@ -295,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             container.innerHTML = `
             <table class="alloc-table">
-                <caption>GIÁ TRỊ TÀI SẢN</caption>
+                <caption>GIÁ TRỊ TÀI SẢN NGÀY ${data.date.split('-').reverse().join('/')}</caption>
                 <thead>
                     <tr>
                         <th>Tài sản</th>
@@ -303,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <th>Tỷ trọng (%)</th>
                         <th class="alloc-target-head">Mục tiêu %</th>
                         <th>Chênh lệch</th>
+                        <th>Gợi ý tái cân bằng</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -315,9 +398,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td class="alloc-pct">100</td>
                         <td class="alloc-target">${totalPct}</td>
                         <td></td>
+                        <td></td>
                     </tr>
                 </tfoot>
-            </table>`;
+            </table>
+            <p class="alloc-note">Gợi ý chuyển tiền giữa các loại để về đúng mục tiêu, không cần nạp thêm. Bỏ qua chênh lệch dưới 1 điểm %.</p>`;
         }
 
 
@@ -354,38 +439,45 @@ document.addEventListener('DOMContentLoaded', () => {
             // Bảng màu đẹp theo phong cách Apple
             const assetColors = {
                 cash: {
-                    fill: 'rgba(255, 99, 132, 0.7)',
-                    border: 'rgb(255, 99, 132)',
+                    fill: monoFill('solid'),
+                    border: EDGE,
+                    swatch: 'solid',
                     label: 'Tiền mặt'
                 },
                 savings: {
-                    fill: 'rgba(54, 162, 235, 0.7)',
-                    border: 'rgb(54, 162, 235)',
+                    fill: monoFill('blank'),
+                    border: EDGE,
+                    swatch: 'blank',
                     label: 'Tiết kiệm'
                 },
                 bonds: {
-                    fill: 'rgba(255, 206, 86, 0.7)',
-                    border: 'rgb(255, 206, 86)',
+                    fill: monoFill('diagonal'),
+                    border: EDGE,
+                    swatch: 'diagonal',
                     label: 'Quỹ trái phiếu'
                 },
                 stocks: {
-                    fill: 'rgba(75, 192, 192, 0.7)',
-                    border: 'rgb(75, 192, 192)',
+                    fill: monoFill('dots'),
+                    border: EDGE,
+                    swatch: 'dots',
                     label: 'Chứng khoán'
                 },
                 capital: {
-                    fill: 'rgba(153, 102, 255, 0.7)',
-                    border: 'rgb(153, 102, 255)',
+                    fill: monoFill('gray'),
+                    border: EDGE,
+                    swatch: 'gray',
                     label: 'Vốn'
                 },
                 gold: {
-                    fill: 'rgba(255, 159, 64, 0.7)',
-                    border: 'rgb(255, 159, 64)',
+                    fill: monoFill('horizontal'),
+                    border: EDGE,
+                    swatch: 'horizontal',
                     label: 'Vàng'
                 },
                 insurance: {
-                    fill: 'rgba(46, 204, 113, 0.7)',
-                    border: 'rgb(46, 204, 113)',
+                    fill: monoFill('cross'),
+                    border: EDGE,
+                    swatch: 'cross',
                     label: 'Bảo hiểm'
                 }
             };
@@ -405,7 +497,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.cash.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.cash.border,
+                            hoverBackgroundColor: assetColors.cash.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -416,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.savings.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.savings.border,
+                            hoverBackgroundColor: assetColors.savings.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -427,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.bonds.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.bonds.border,
+                            hoverBackgroundColor: assetColors.bonds.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -438,7 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.stocks.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.stocks.border,
+                            hoverBackgroundColor: assetColors.stocks.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -449,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.capital.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.capital.border,
+                            hoverBackgroundColor: assetColors.capital.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -460,7 +552,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.gold.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.gold.border,
+                            hoverBackgroundColor: assetColors.gold.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         },
@@ -471,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             borderColor: assetColors.insurance.border,
                             borderWidth: 1,
                             stack: 'Stack 0',
-                            hoverBackgroundColor: assetColors.insurance.border,
+                            hoverBackgroundColor: assetColors.insurance.fill,
                             barPercentage: 0.8,
                             categoryPercentage: 0.9
                         }
@@ -485,12 +577,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             display: false // Ẩn legend mặc định để sử dụng custom legend
                         },
                         tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                            titleColor: '#1d1d1f',
-                            bodyColor: '#1d1d1f',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 10,
                             padding: 12,
                             boxPadding: 6,
                             usePointStyle: true,
@@ -525,7 +611,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             },
                             ticks: {
                                 font: {
-                                    family: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
                                     size: 11
                                 }
                             }
@@ -535,11 +620,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             beginAtZero: true,
                             grid: {
                                 borderDash: [4, 4],
-                                color: 'rgba(0, 0, 0, 0.05)'
+                                color: isModern ? '#e7e7e7' : '#ccc'
                             },
                             ticks: {
                                 font: {
-                                    family: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
                                     size: 11
                                 },
                                 callback: function (value) {
@@ -591,7 +675,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (i === 0) {
                     monthlyProfit.push(0); // Tháng đầu tiên lấy lợi nhuận 0
                 } else {
-                    monthlyProfit.push(totalAssets[i] - totalAssets[i - 1]);
+                    monthlyProfit.push(totalAssets[i] - totalAssets[i - 1] - (reversedData[i].deposit || 0));
                 }
             }
 
@@ -604,24 +688,24 @@ document.addEventListener('DOMContentLoaded', () => {
                             label: 'Lợi Nhuận ròng',
                             data: monthlyProfit,
                             type: 'bar',
-                            backgroundColor: monthlyProfit.map(p => p >= 0 ? 'rgba(75, 192, 192, 0.7)' : 'rgba(255, 99, 132, 0.7)'),
-                            borderColor: monthlyProfit.map(p => p >= 0 ? 'rgb(75, 192, 192)' : 'rgb(255, 99, 132)'),
+                            backgroundColor: monthlyProfit.map(p => p >= 0 ? tone('diagonal', '#0aac23') : tone('solid', '#dc3c3d')),
+                            borderColor: EDGE,
                             borderWidth: 1,
                             yAxisID: 'y1'
                         },
                         {
                             label: 'Tổng Tài Sản',
                             data: totalAssets,
-                            borderColor: '#0071e3', // Apple blue
-                            backgroundColor: 'rgba(0, 113, 227, 0.1)',
-                            borderWidth: 3,
+                            borderColor: LINE,
+                            backgroundColor: '#fff',
+                            borderWidth: 2,
                             pointBackgroundColor: '#fff',
-                            pointBorderColor: '#0071e3',
+                            pointBorderColor: LINE,
                             pointBorderWidth: 2,
                             pointRadius: 4,
                             pointHoverRadius: 6,
-                            fill: true,
-                            tension: 0.3,
+                            fill: false,
+                            tension: 0,
                             yAxisID: 'y'
                         }
                     ]
@@ -637,8 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         legend: {
                             position: 'top',
                             labels: {
-                                usePointStyle: true,
-                                boxWidth: 8
+                                boxWidth: 14
                             }
                         },
                         tooltip: {
@@ -697,13 +780,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const datasets = [
-                { label: 'Tiền mặt', key: 'cash', color: 'rgba(255, 99, 132, 0.8)', borderColor: 'rgb(255, 99, 132)' },
-                { label: 'Tiết kiệm', key: 'savings', color: 'rgba(54, 162, 235, 0.8)', borderColor: 'rgb(54, 162, 235)' },
-                { label: 'Quỹ trái phiếu', key: 'bonds', color: 'rgba(255, 206, 86, 0.8)', borderColor: 'rgb(255, 206, 86)' },
-                { label: 'Chứng khoán', key: 'stocks', color: 'rgba(75, 192, 192, 0.8)', borderColor: 'rgb(75, 192, 192)' },
-                { label: 'Vốn', key: 'capital', color: 'rgba(153, 102, 255, 0.8)', borderColor: 'rgb(153, 102, 255)' },
-                { label: 'Vàng', key: 'gold', color: 'rgba(255, 159, 64, 0.8)', borderColor: 'rgb(255, 159, 64)' },
-                { label: 'Bảo hiểm', key: 'insurance', color: 'rgba(46, 204, 113, 0.8)', borderColor: 'rgb(46, 204, 113)' }
+                { label: 'Tiền mặt', key: 'cash', color: monoFill('solid'), borderColor: EDGE },
+                { label: 'Tiết kiệm', key: 'savings', color: monoFill('blank'), borderColor: EDGE },
+                { label: 'Quỹ trái phiếu', key: 'bonds', color: monoFill('diagonal'), borderColor: EDGE },
+                { label: 'Chứng khoán', key: 'stocks', color: monoFill('dots'), borderColor: EDGE },
+                { label: 'Vốn', key: 'capital', color: monoFill('gray'), borderColor: EDGE },
+                { label: 'Vàng', key: 'gold', color: monoFill('horizontal'), borderColor: EDGE },
+                { label: 'Bảo hiểm', key: 'insurance', color: monoFill('cross'), borderColor: EDGE }
             ];
 
             const chartDatasets = datasets.map(ds => ({
@@ -725,7 +808,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { usePointStyle: true, boxWidth: 10 }
+                            labels: { boxWidth: 14 }
                         },
                         tooltip: {
                             callbacks: {
@@ -801,7 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Bar đầu: Tổng tháng trước
             waterfallData.push([0, totalPrev]);
-            bgColors.push('rgba(108, 117, 125, 0.8)');
+            bgColors.push(monoFill('solid'));
             tooltipTexts.push(`Tổng tháng ${formatDateLabel(prevMonth.date)}: ${formatCurrency(totalPrev)} VND`);
 
             cumulative = totalPrev;
@@ -813,13 +896,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 waterfallData.push([cumulative, cumulative + diff]);
                 cumulative += diff;
-                bgColors.push(diff > 0 ? 'rgba(75, 192, 192, 0.8)' : 'rgba(255, 99, 132, 0.8)');
+                bgColors.push(diff > 0 ? tone('blank', '#0aac23') : tone('diagonal', '#dc3c3d'));
                 tooltipTexts.push(`${labelsMap[key]}: ${diff > 0 ? '+' : ''}${formatCurrency(diff)} VND`);
             });
 
             // Bar cuối: Tổng tháng hiện tại
             waterfallData.push([0, totalCurrent]);
-            bgColors.push('rgba(13, 110, 253, 0.8)');
+            bgColors.push(monoFill('solid'));
             tooltipTexts.push(`Tổng tháng ${formatDateLabel(currentMonth.date)}: ${formatCurrency(totalCurrent)} VND`);
 
             // Nhãn trục X — phải khớp với số lượng bars
@@ -845,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         data: waterfallData,
                         backgroundColor: bgColors,
                         borderWidth: 1,
-                        borderColor: bgColors.map(c => c.replace('0.8', '1'))
+                        borderColor: EDGE
                     }]
                 },
                 options: {
@@ -901,11 +984,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const centerY = top + height / 2;
                     c.textAlign = 'center';
                     c.textBaseline = 'middle';
-                    c.fillStyle = '#6c757d';
-                    c.font = '12px sans-serif';
+                    c.fillStyle = isModern ? '#191919' : '#000';
+                    c.font = `13px ${CHART_FONT}`;
                     c.fillText('Tổng TN', centerX, centerY - 12);
-                    c.fillStyle = '#1d1d1f';
-                    c.font = 'bold 13px sans-serif';
+                    c.fillStyle = isModern ? '#191919' : '#000';
+                    c.font = `bold 15px ${CHART_FONT}`;
                     c.fillText(formatCompact(total), centerX, centerY + 8);
                     c.restore();
                 }
@@ -921,10 +1004,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ],
                     datasets: [{
                         data: liquidityValues,
-                        backgroundColor: ['#4BC0C0', '#FFCE56', '#FF6384'],
+                        backgroundColor: ['solid', 'diagonal', 'blank'].map(monoFill),
                         hoverOffset: 6,
                         borderWidth: 2,
-                        borderColor: '#fff'
+                        borderColor: EDGE
                     }]
                 },
                 options: {
@@ -934,7 +1017,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { usePointStyle: true, boxWidth: 10 }
+                            labels: { boxWidth: 14 }
                         },
                         tooltip: {
                             callbacks: {
@@ -968,7 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const colorBox = document.createElement('span');
                 colorBox.className = 'chart-legend-color';
-                colorBox.style.backgroundColor = assetColors[key].border;
+                colorBox.style.backgroundImage = `url(${monoTile(assetColors[key].swatch).toDataURL()})`;
 
                 const label = document.createElement('span');
                 label.textContent = assetColors[key].label;
@@ -1054,7 +1137,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Tính biến động % so với kỳ trước (index+1 là kỳ cũ hơn vì data sắp xếp giảm dần)
                 const prevItem = index < data.length - 1 ? data[index + 1] : null;
-                let bienDongHTML = '<span style="color:#999;">—</span>';
+                let bienDongHTML = '<span >—</span>';
                 if (prevItem) {
                     const prevTotal = (prevItem.cash || 0) + (prevItem.savings || 0) + (prevItem.bonds || 0) +
                         (prevItem.stocks || 0) + (prevItem.capital || 0) + (prevItem.gold || 0) +
@@ -1062,9 +1145,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (prevTotal > 0) {
                         const pct = ((total - prevTotal) / prevTotal * 100);
                         const pctStr = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
-                        const color = pct > 0 ? '#198754' : pct < 0 ? '#dc3545' : '#6c757d';
-                        const icon = pct > 0 ? '▲' : pct < 0 ? '▼' : '●';
-                        bienDongHTML = `<span style="color:${color};font-weight:600;">${icon} ${pctStr}</span>`;
+                                                const icon = pct > 0 ? '▲' : pct < 0 ? '▼' : '●';
+                        bienDongHTML = `<span style="font-weight:600;" data-trend="${trendOf(pct)}">${icon} ${pctStr}</span>`;
                     }
                 }
 
@@ -1082,15 +1164,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                         row.classList.add('table-active');
 
-                        // Tìm row trước đó để tính lợi nhuận tháng
-                        const previousItem = index < data.length - 1 ? data[index + 1] : null;
-
-                        // Tìm row 11 tháng trước để tính lợi nhuận năm
-                        const yearAgoItem = index + 11 < data.length ? data[index + 11] : null;
-
                         // Cập nhật biểu đồ và tổng tài sản với dữ liệu của row này
                         createAllocationChart(item);
-                        updateSummary(item, previousItem, yearAgoItem);
+                        updateSummary(item);
                     }
                 });
 
@@ -1175,14 +1251,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                             row.classList.add('table-active');
 
-                            // Tìm row trước đó để tính lợi nhuận tháng
-                            const previousItem = index < data.length - 1 ? data[index + 1] : null;
-
-                            // Tìm row 11 tháng trước để tính lợi nhuận năm
-                            const yearAgoItem = index + 11 < data.length ? data[index + 11] : null;
-
                             createAllocationChart(item);
-                            updateSummary(item, previousItem, yearAgoItem);
+                            updateSummary(item);
                         }
                     });
 
@@ -1226,9 +1296,169 @@ document.addEventListener('DOMContentLoaded', () => {
             createStructureChart(filteredData);
             createVarianceChart(filteredData);
             createLiquidityChart(filteredData);
-            // Phân bổ dùng tháng mới nhất trong filtered set
-            createAllocationChart(filteredData[0]);
+            // Phân bổ đi theo kỳ đang hiển thị ở các ô tổng quan
+            createAllocationChart(selectedItem || filteredData[0]);
         }
+
+        // Bảng tổng kết từng năm (năm mới nhất ở trên)
+        function renderYearlyTable() {
+            const body = document.getElementById('yearlyBody');
+            const years = [...new Set(processedData.map(d => d.date.slice(0, 4)))];
+            body.innerHTML = years.map(year => {
+                const items = processedData.filter(d => d.date.startsWith(year));
+                const end = items[0];
+                const start = items[items.length - 1];
+                const deposits = depositsBetween(start, end);
+                const profit = totalOf(end) - totalOf(start) - deposits;
+                const month = d => Number(d.date.slice(5, 7));
+                return `<tr>
+                    <td>${year} <small>(T${month(start)}–T${month(end)})</small></td>
+                    <td>${formatCurrency(totalOf(start))}</td>
+                    <td>${formatCurrency(totalOf(end))}</td>
+                    <td>${formatSigned(deposits)}</td>
+                    <td data-trend="${trendOf(profit)}">${formatSigned(profit)}</td>
+                    <td data-trend="${trendOf(profit)}">${formatPercent(profit, totalOf(start))}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // Mục tiêu tài sản, lưu trên trình duyệt này
+        function renderGoal() {
+            const output = document.getElementById('goalResult');
+            let goal = null;
+            try { goal = JSON.parse(readStore(`goal:${userId}`)); } catch (e) { /* dữ liệu hỏng thì bỏ qua */ }
+            if (!goal || !processedData.length) {
+                output.textContent = 'Chưa đặt mục tiêu.';
+                return;
+            }
+            document.getElementById('goalAmount').value = goal.amount;
+            document.getElementById('goalDate').value = goal.date;
+
+            const latest = processedData[0];
+            const total = totalOf(latest);
+            const percent = total / goal.amount * 100;
+            const gap = goal.amount - total;
+            const months = (Number(goal.date.slice(0, 4)) - Number(latest.date.slice(0, 4))) * 12
+                + Number(goal.date.slice(5, 7)) - Number(latest.date.slice(5, 7));
+
+            let advice;
+            if (gap <= 0) advice = 'Đã đạt mục tiêu.';
+            else if (months <= 0) advice = `Đã đến hạn, còn thiếu ${formatCurrency(gap)}.`;
+            else advice = `Còn thiếu ${formatCurrency(gap)} trong ${months} tháng, tức cần thêm ${formatCurrency(Math.ceil(gap / months))} mỗi tháng (chưa tính lãi).`;
+
+            output.innerHTML = `
+                <div class="goal-bar"><div style="width:${Math.min(percent, 100).toFixed(1)}%"></div></div>
+                <p><strong>${percent.toFixed(1)}%</strong> của ${formatCurrency(goal.amount)}, hạn ${goal.date.split('-').reverse().join('/')}. ${advice}</p>`;
+        }
+
+        document.getElementById('goalForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const amount = Number(document.getElementById('goalAmount').value);
+            const date = document.getElementById('goalDate').value;
+            if (!(amount > 0) || !date) return;
+            writeStore(`goal:${userId}`, JSON.stringify({ amount, date }));
+            renderGoal();
+        });
+
+        const savingsBook = window.initSavings({ supabaseClient, userId, formatCurrency });
+
+        // ===== Mục tiêu phân bổ: lưu trong hồ sơ tài khoản Supabase nên đồng bộ mọi thiết bị =====
+        const targetForm = document.getElementById('targetForm');
+        const targetInputs = [...targetForm.querySelectorAll('input[data-key]')];
+        const targetStatus = document.getElementById('targetStatus');
+
+        // Chỉ nhận bộ tỷ lệ đủ 7 loại, không âm và tổng đúng 100
+        function isValidTargets(targets) {
+            const values = Object.keys(DEFAULT_TARGETS).map(key => targets?.[key]);
+            return values.every(v => Number.isFinite(v) && v >= 0)
+                && Math.abs(values.reduce((sum, v) => sum + v, 0) - 100) < 0.001;
+        }
+
+        function readTargetInputs() {
+            return Object.fromEntries(targetInputs.map(input =>
+                [input.dataset.key, input.value === '' ? NaN : Number(input.value)]));
+        }
+
+        function showTargetSum() {
+            const sum = targetInputs.reduce((total, input) => total + (Number(input.value) || 0), 0);
+            const valid = isValidTargets(readTargetInputs());
+            targetStatus.textContent = `Tổng: ${Math.round(sum * 100) / 100}%` + (valid ? '' : ' (phải đủ 7 ô và đúng 100%)');
+            document.getElementById('saveTargetBtn').disabled = !valid;
+        }
+
+        function fillTargetInputs(targets) {
+            targetInputs.forEach(input => { input.value = targets[input.dataset.key]; });
+            showTargetSum();
+        }
+
+        function redrawAllocation() {
+            const item = selectedItem || processedData[0];
+            if (item) createAllocationChart(item);
+        }
+
+        async function loadTargets() {
+            const { data, error } = await supabaseClient.auth.getUser();
+            if (error) {
+                showError('Không tải được mục tiêu phân bổ, đang dùng tỷ lệ mặc định: ' + error.message);
+                return;
+            }
+            const saved = data.user?.user_metadata?.alloc_targets;
+            if (isValidTargets(saved)) {
+                allocTargets = saved;
+                redrawAllocation();
+            }
+        }
+
+        document.getElementById('editTargetBtn').addEventListener('click', () => {
+            targetForm.hidden = !targetForm.hidden;
+            if (!targetForm.hidden) fillTargetInputs(allocTargets);
+        });
+        document.getElementById('cancelTargetBtn').addEventListener('click', () => { targetForm.hidden = true; });
+        document.getElementById('resetTargetBtn').addEventListener('click', () => fillTargetInputs(DEFAULT_TARGETS));
+        targetForm.addEventListener('input', showTargetSum);
+
+        targetForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            const targets = readTargetInputs();
+            if (!isValidTargets(targets)) return;
+
+            const save = document.getElementById('saveTargetBtn');
+            save.disabled = true;
+            const { error } = await supabaseClient.auth.updateUser({ data: { alloc_targets: targets } });
+            save.disabled = false;
+
+            if (error) {
+                targetStatus.textContent = 'Chưa lưu được: ' + error.message;
+                return;
+            }
+            allocTargets = targets;
+            targetForm.hidden = true;
+            redrawAllocation();
+        });
+        loadTargets();
+
+        // Nút ẩn/hiện số tiền
+        const hideMoneyBtn = document.getElementById('hideMoneyBtn');
+
+        function applyMoneyVisibility() {
+            document.body.classList.toggle('hide-money', moneyHidden);
+            hideMoneyBtn.textContent = moneyHidden ? 'Hiện số tiền' : 'Ẩn số tiền';
+        }
+
+        hideMoneyBtn.addEventListener('click', () => {
+            moneyHidden = !moneyHidden;
+            writeStore('hideMoney', moneyHidden ? '1' : '0');
+            applyMoneyVisibility();
+            savingsBook.render();
+            if (!processedData.length) return;
+            const item = selectedItem || processedData[0];
+            filterDataByTimeRange(document.getElementById('timeRangeSelect').value);
+            updateSummary(item);
+            createAllocationChart(item);
+            renderYearlyTable();
+            renderGoal();
+        });
+        applyMoneyVisibility();
 
         // Set up time range dropdown listener
         function setupTimeRangeListener() {
@@ -1335,10 +1565,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Kiểm tra xem ngày đã tồn tại chưa
                 const { data: existingData, error: checkError } = await supabaseClient
                     .from('taichinh')
-                    .select('date')
+                    .select('category, amount')
                     .eq('user_id', userId)
-                    .eq('date', date)
-                    .limit(1);
+                    .eq('date', date);
 
                 if (checkError) {
                     throw checkError;
@@ -1367,6 +1596,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw error;
                 }
 
+
+                // Tiền nạp ghi riêng sau khi tài sản đã lưu xong. Để trống thì giữ số cũ của ngày này.
+                const oldDeposit = (existingData || []).find(row => row.category === 'Deposit');
+                const deposit = dataObj.deposit ?? (oldDeposit ? parseFloat(oldDeposit.amount) : 0);
+                if (deposit !== 0) {
+                    const { error: depositError } = await supabaseClient
+                        .from('taichinh')
+                        .insert([{ user_id: userId, date: date, category: 'Deposit', amount: deposit }]);
+                    if (depositError) {
+                        showError('Đã lưu tài sản nhưng CHƯA lưu được tiền nạp: ' + depositError.message);
+                    }
+                }
 
                 // Tải lại dữ liệu để cập nhật UI
                 await fetchAndDisplayData();
@@ -1452,6 +1693,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Xử lý submit form
             const assetForm = document.getElementById('assetForm');
+            const depositInput = document.getElementById('inputDeposit');
             if (assetForm) {
                 assetForm.addEventListener('submit', async function (e) {
                     e.preventDefault();
@@ -1481,7 +1723,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         stocks,
                         capital,
                         gold,
-                        insurance
+                        insurance,
+                        deposit: depositInput.value === '' ? null : Number(depositInput.value)
                     };
 
                     // Thêm dữ liệu vào database
@@ -1504,6 +1747,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
 
+                // Chọn ngày đã có dữ liệu thì điền lại số cũ để sửa
+                document.getElementById('inputDate').addEventListener('change', function () {
+                    const item = processedData.find(d => d.date === this.value);
+                    depositInput.value = item && item.deposit ? item.deposit : '';
+                    if (!item) return;
+                    const fields = { Cash: 'cash', Savings: 'savings', Bonds: 'bonds', Stocks: 'stocks', Capital: 'capital', Gold: 'gold', Insurance: 'insurance' };
+                    for (const [suffix, key] of Object.entries(fields)) {
+                        document.getElementById('input' + suffix).value = item[key];
+                    }
+                });
+
                 // Đặt ngày mặc định là ngày hiện tại
                 document.getElementById('inputDate').valueAsDate = new Date();
             }
@@ -1514,6 +1768,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const exportPdfBtn = document.getElementById('exportPdfBtn');
             if (exportPdfBtn) {
                 exportPdfBtn.addEventListener('click', function () {
+                    if (moneyHidden) {
+                        showError('Hãy bấm "Hiện số tiền" trước khi xuất Excel.');
+                        return;
+                    }
                     try {
                         // Hiển thị loading state
                         const originalText = exportPdfBtn.innerHTML;
@@ -1521,7 +1779,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         exportPdfBtn.disabled = true;
 
                         // Lấy bảng dữ liệu
-                        const table = document.querySelector('.table-responsive table');
+                        const table = document.getElementById('detailTable');
 
                         // Chuẩn bị dữ liệu cho Excel
                         const data = [];
@@ -1662,7 +1920,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 stocks: 0,
                                 capital: 0,
                                 gold: 0,
-                                insurance: 0
+                                insurance: 0,
+                                deposit: 0
                             };
                         }
 
@@ -1689,6 +1948,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             case 'Insurance':
                                 groupedByDate[dateStr].insurance = parseFloat(item.amount);
                                 break;
+                            case 'Deposit':
+                                groupedByDate[dateStr].deposit = parseFloat(item.amount);
+                                break;
                             default:
                         }
                     });
@@ -1702,6 +1964,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         // Cập nhật summary và donut/waterfall cho dữ liệu mới nhất (dữ liệu đang chọn - index 0)
                         updateSummary(processedData[0]);
+                        renderYearlyTable();
+                        renderGoal();
                         createAllocationChart(processedData[0]);
 
                         // Set up time range filtering and apply initial filter
