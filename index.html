@@ -10,8 +10,8 @@
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>"
         type="image/svg+xml">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link id="themeStyle" rel="stylesheet" href="styles.css?v=3.0">
-    <script src="theme.js?v=1.2"></script>
+    <link id="themeStyle" rel="stylesheet" href="styles.css?v=3.5">
+    <script src="theme.js?v=1.5"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -23,6 +23,8 @@
             </div>
             <div class="header-actions">
                 <a class="btn" href="#savingsCard">Sổ tiết kiệm</a>
+                <a class="btn" href="#etfCard">ETF</a>
+                <a class="btn" href="#fundCard">Quỹ</a>
                 <select id="themeSelect" class="form-select form-select-sm" aria-label="Giao diện">
                     <option value="classic">Giao diện: Cổ điển</option>
                     <option value="modern">Giao diện: Hiện đại</option>
@@ -364,6 +366,189 @@
                 </div>
             </div>
 
+            <!-- ===== GIAO DỊCH ETF ===== -->
+            <div class="row g-3 mb-3" id="etfCard">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="card-title mb-0">Giao Dịch ETF</h5>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-primary" id="addTradeBtn">Thêm giao dịch</button>
+                                <button type="button" class="btn btn-sm" id="pasteTradeBtn">Dán từ Excel</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="etfForm" class="row g-2 mb-3" hidden>
+                                <div class="col-12"><strong id="etfFormTitle"></strong></div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfTicker" class="form-label">Mã ETF</label>
+                                    <input class="form-control" id="etfTicker" type="text" maxlength="12" required>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfDate" class="form-label">Ngày giao dịch</label>
+                                    <input class="form-control" id="etfDate" type="date" required>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfSide" class="form-label">Giao dịch</label>
+                                    <select class="form-select" id="etfSide"><option value="buy">Mua</option><option value="sell">Bán</option></select>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfQuantity" class="form-label">Khối lượng khớp</label>
+                                    <input class="form-control" id="etfQuantity" type="number" min="1" step="1" required>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfPrice" class="form-label">Giá khớp (đ)</label>
+                                    <input class="form-control" id="etfPrice" type="number" min="1" step="any" required>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfFee" class="form-label">Phí (đ)</label>
+                                    <input class="form-control" id="etfFee" type="number" min="0" step="any">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label for="etfTax" class="form-label">Thuế (đ)</label>
+                                    <input class="form-control" id="etfTax" type="number" min="0" step="any">
+                                </div>
+                                <div class="col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-success">Lưu giao dịch</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelTradeBtn">Huỷ</button>
+                                </div>
+                            </form>
+                            <div id="etfImport" class="mb-3" hidden>
+                                <label for="etfPaste" class="form-label">Chọn các dòng trong bảng tính (từ cột Mã CP đến cột Thuế), sao chép rồi dán vào đây</label>
+                                <textarea class="form-control mb-2" id="etfPaste" rows="6"></textarea>
+                                <button type="button" class="btn btn-success" id="etfImportBtn">Nhập</button>
+                            </div>
+                            <p id="etfStatus" role="status">Đang tải...</p>
+
+                            <h6>Danh mục đang giữ</h6>
+                            <div class="table-responsive mb-3">
+                                <table class="table savings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã</th><th>Khối lượng</th><th>Giá vốn TB</th><th>Tổng vốn</th><th>Giá hiện tại</th>
+                                            <th>Giá trị</th><th>Lãi/lỗ tạm tính</th><th>%</th><th>Lãi/lỗ đã bán</th><th>%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="etfSummary"></tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td>TỔNG</td><td></td><td></td><td class="num" id="etfTotalCost">0</td><td></td>
+                                            <td class="num" id="etfTotalMarket">0</td><td class="num" id="etfTotalOpen">0</td>
+                                            <td class="num" id="etfTotalOpenPct">—</td><td class="num" id="etfTotalRealized">0</td>
+                                            <td class="num" id="etfTotalRealizedPct">—</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <h6>Lịch sử giao dịch</h6>
+                            <div class="table-responsive etf-history">
+                                <table class="table savings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã</th><th>Ngày GD</th><th>Giao dịch</th><th>KL khớp</th><th>Giá khớp</th><th>Giá trị khớp</th>
+                                            <th>Phí</th><th>Thuế</th><th>Giá vốn</th><th>Lãi/lỗ</th><th>%</th><th>...</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="etfBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== CHỨNG CHỈ QUỸ ===== -->
+            <div class="row g-3 mb-3" id="fundCard">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="card-title mb-0">Chứng Chỉ Quỹ</h5>
+                            <button type="button" class="btn btn-sm btn-primary" id="addFundBtn">Thêm giao dịch</button>
+                        </div>
+                        <div class="card-body">
+                            <form id="fundForm" class="row g-2 mb-3" hidden>
+                                <div class="col-12"><strong id="fundFormTitle"></strong></div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundCode" class="form-label">Mã quỹ</label>
+                                    <input class="form-control" id="fundCode" type="text" value="DCDS" maxlength="15" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundDate" class="form-label">Ngày giao dịch</label>
+                                    <input class="form-control" id="fundDate" type="date" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundSide" class="form-label">Giao dịch</label>
+                                    <select class="form-select" id="fundSide"><option value="buy">Mua</option><option value="sell">Bán</option></select>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundUnits" class="form-label">Số lượng CCQ</label>
+                                    <input class="form-control" id="fundUnits" type="number" min="0.01" step="0.01" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundNav" class="form-label">NAV khớp (đ)</label>
+                                    <input class="form-control" id="fundNav" type="number" min="1" step="0.01" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label for="fundAmount" class="form-label">Số tiền (mua: vốn; bán: thực nhận)</label>
+                                    <input class="form-control" id="fundAmount" type="number" min="1" step="1" required>
+                                </div>
+                                <div class="col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-success">Lưu giao dịch</button>
+                                    <button type="button" class="btn btn-secondary" id="cancelFundBtn">Huỷ</button>
+                                </div>
+                            </form>
+                            <p id="fundStatus" role="status">Đang tải...</p>
+                            <div class="table-responsive mb-3">
+                                <table class="table savings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Quỹ</th><th>Số CCQ</th><th>NAV mua TB</th><th>Vốn</th><th>NAV hiện tại</th>
+                                            <th>Giá trị hiện tại</th><th>Lãi/lỗ tạm tính</th><th>%</th><th>Lãi/lỗ đã bán</th><th>%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="fundSummary"></tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td>TỔNG</td><td></td><td></td><td class="num" id="fundTotalCost">0</td><td></td>
+                                            <td class="num" id="fundTotalValue">0</td><td class="num" id="fundTotalOpen">0</td>
+                                            <td class="num" id="fundTotalOpenPct">—</td><td class="num" id="fundTotalRealized">0</td>
+                                            <td class="num" id="fundTotalRealizedPct">—</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                            <div class="table-responsive etf-history">
+                                <table class="table savings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ngày mua</th><th>Quỹ</th><th>Số lượng</th><th>Vốn</th>
+                                            <th>NAV mua</th><th>Giá trị hiện tại</th><th>Lợi nhuận</th><th>%</th><th>...</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="fundBody"></tbody>
+                                </table>
+                            </div>
+
+                            <div id="fundSold" class="mt-3" hidden>
+                                <h6>Đã bán</h6>
+                                <div class="table-responsive etf-history">
+                                    <table class="table savings-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Ngày bán</th><th>Quỹ</th><th>Số lượng</th><th>Vốn</th><th>NAV mua</th>
+                                                <th>Giá trị bán</th><th>NAV bán</th><th>Phí + thuế</th><th>Lợi nhuận</th><th>%</th><th>...</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="fundSoldBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ===== MỤC TIÊU TÀI SẢN ===== -->
             <div class="row g-3 mb-3">
                 <div class="col-12">
@@ -549,7 +734,10 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="config.js"></script>
     <script src="savings.js?v=1.0"></script>
-    <script src="app.js?v=4.2"></script>
+    <script src="sections.js?v=1.0"></script>
+    <script src="etf.js?v=1.3"></script>
+    <script src="fund.js?v=1.2"></script>
+    <script src="app.js?v=4.4"></script>
 </body>
 
 </html>

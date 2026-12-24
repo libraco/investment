@@ -1437,6 +1437,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         loadTargets();
 
+        const etfBook = window.initEtf({ supabaseClient, userId, formatCurrency });
+
+        const fundBook = window.initFund({ supabaseClient, userId, formatCurrency });
+
         // Nút ẩn/hiện số tiền
         const hideMoneyBtn = document.getElementById('hideMoneyBtn');
 
@@ -1450,6 +1454,8 @@ document.addEventListener('DOMContentLoaded', () => {
             writeStore('hideMoney', moneyHidden ? '1' : '0');
             applyMoneyVisibility();
             savingsBook.render();
+            etfBook.render();
+            fundBook.render();
             if (!processedData.length) return;
             const item = selectedItem || processedData[0];
             filterDataByTimeRange(document.getElementById('timeRangeSelect').value);

@@ -234,3 +234,17 @@ canvas { max-width: 100%; height: auto !important; }
 .savings-table .savings-soon { font-weight: bold; text-decoration: underline; }
 a.btn:hover { color: #000; }
 .hide-money input.target-input[type="number"] { color: inherit; background: #fff; }
+
+/* ----- Giao dịch ETF ----- */
+.etf-history { max-height: 420px; overflow-y: auto; }
+.etf-price-note { display: block; font-size: 0.75em; }
+
+/* ----- Ẩn/Hiện từng khung ----- */
+.card-header.has-toggle { position: relative; padding-right: 72px !important; min-height: 42px; }
+.card-header .section-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.card.is-collapsed { height: auto !important; }
+.card.is-collapsed > .card-body { display: none !important; }
+.card.is-collapsed > .card-header { border-bottom: 0 !important; }
+.card.is-collapsed > .card-header :is(.btn:not(.section-toggle), select, .nav) { display: none !important; }
+.card-header.has-toggle { display: flex !important; align-items: center; gap: 8px; }
+.card-header.has-toggle > :first-child { flex: 1; min-width: 0; }
