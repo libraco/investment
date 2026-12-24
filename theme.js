@@ -1,6 +1,6 @@
 // Chọn giao diện. Lựa chọn được lưu trên trình duyệt này và là mặc định cho các lần mở sau.
 (() => {
-    const sheets = { classic: 'styles.css?v=3.5', modern: 'modern.css?v=1.5' };
+    const sheets = { classic: 'styles.css?v=3.5', modern: 'modern.css?v=1.6' };
     let theme = 'classic';
     try {
         if (localStorage.getItem('theme') === 'modern') theme = 'modern';

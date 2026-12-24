@@ -2,11 +2,12 @@
 // Giao diện hiện đại: mỗi hoạ tiết ứng với một màu cố định (thứ tự đã kiểm tra mù màu)
 const isModern = document.documentElement.dataset.theme === 'modern';
 const PALETTE = {
-    solid: '#257de0', blank: '#f47230', diagonal: '#00b894', dots: '#f2a600',
-    gray: '#ee7fac', horizontal: '#008a17', cross: '#6a4ce2'
+    // Tông phong thuỷ: xanh ngọc (Mộc), vàng kim (Thổ), xanh nước (Thuỷ); tránh đỏ vì gợi giảm giá
+    solid: '#3a9ad9', blank: '#b88200', diagonal: '#5340b0', dots: '#6fae2e',
+    gray: '#00805a', horizontal: '#e3a600', cross: '#2b5fb3'
 };
 const EDGE = isModern ? '#fff' : '#000';
-const LINE = isModern ? '#257de0' : '#000';
+const LINE = isModern ? '#00805a' : '#000';
 const CHART_FONT = isModern ? 'system-ui, sans-serif' : '"Times New Roman", Times, serif';
 const tone = (monoType, color) => (isModern ? color : monoFill(monoType));
 
